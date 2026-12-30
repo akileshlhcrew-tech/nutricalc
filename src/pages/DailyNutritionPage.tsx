@@ -56,7 +56,7 @@ function readTodayWaterMl(): number {
 }
 
 function isSupplementOnlyUl(item: ResolvedMicronutrient): boolean {
-  const note = (item.stageValue.ulNote ?? '').toLowerCase();
+  const note = (item.stageValue?.ulNote ?? '').toLowerCase();
   return (
     note.includes('supplement') ||
     note.includes('synthetic') ||
@@ -69,7 +69,7 @@ function getNutrientStatus(
   item: ResolvedMicronutrient,
   consumed: number | null
 ): NutrientStatus {
-  if (consumed === null) return 'unavailable';
+  if (!item.stageValue || consumed === null) return 'unavailable';
   const target = item.stageValue.target;
   if (item.meta.isLimitMetric) {
     // For sodium (limit metric): <= 100% is meeting safe intake, > 100% is above limit
@@ -173,22 +173,31 @@ export function DailyNutritionPage() {
   }, [plan.allMicronutrients, microAgg]);
 
   const handleExportCsv = () => {
+    const standardLabel =
+      plan.standardRequested === 'icmr_nin' ? 'ICMR-NIN 2020' : 'NASEM / NIH ODS DRI';
     const rows = plan.allMicronutrients.map((item) => {
       const agg = microAgg[item.meta.key];
       const consumed = agg.consumed;
-      const target = item.stageValue.target;
-      const pct = consumed !== null && target > 0 ? Math.round((consumed / target) * 100) : 'Data unavailable';
-      const remaining = consumed !== null ? round(Math.max(0, target - consumed), 2) : 'Data unavailable';
+      const sv = item.stageValue;
+      const target = sv ? sv.target : null;
+      const pct =
+        consumed !== null && target !== null && target > 0
+          ? Math.round((consumed / target) * 100)
+          : 'Data unavailable';
+      const remaining =
+        consumed !== null && target !== null
+          ? round(Math.max(0, target - consumed), 2)
+          : 'Data unavailable';
       return {
         Date: date,
         Group: item.meta.group === 'vitamin' ? 'Vitamin' : 'Mineral',
         Nutrient: item.meta.name,
         LifeStage: LIFE_STAGE_LABELS[plan.lifeStage],
-        Standard: item.stageValue.sourceStandard,
-        ReferenceType: item.stageValue.refType,
-        DailyTarget: target,
+        Standard: sv?.sourceStandard ?? standardLabel,
+        ReferenceType: sv?.refType ?? 'Data unavailable',
+        DailyTarget: target ?? 'Data unavailable',
         Unit: item.meta.unit,
-        UpperLimit: item.stageValue.ul ?? 'Not established',
+        UpperLimit: sv ? (sv.ul ?? 'Not established') : 'Data unavailable',
         Consumed: consumed !== null ? consumed : 'Data unavailable',
         Remaining: remaining,
         PercentOfTarget: pct,
@@ -201,11 +210,15 @@ export function DailyNutritionPage() {
   const renderNutrientCard = (item: ResolvedMicronutrient) => {
     const agg = microAgg[item.meta.key];
     const consumed = agg.consumed;
-    const target = item.stageValue.target;
-    const ul = item.stageValue.ul;
+    const sv = item.stageValue;
+    const target = sv?.target ?? null;
+    const ul = sv?.ul;
     const unit = item.meta.unit;
     const status = getNutrientStatus(item, consumed);
-    const pct = consumed !== null && target > 0 ? Math.round((consumed / target) * 100) : null;
+    const pct =
+      consumed !== null && target !== null && target > 0
+        ? Math.round((consumed / target) * 100)
+        : null;
     const barPct = pct !== null ? Math.min(100, pct) : 0;
     const supplementUlOnly = isSupplementOnlyUl(item);
     const overUl = consumed !== null && ul !== undefined && consumed > ul;
@@ -249,17 +262,20 @@ export function DailyNutritionPage() {
             </h3>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                {item.stageValue.refType}
+                {sv ? sv.refType : 'Data unavailable'}
               </span>
               <span
                 className={`px-1.5 py-0.5 rounded font-medium ${
-                  item.usedFallbackToNasem
-                    ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                  !sv
+                    ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                     : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
                 }`}
               >
-                {item.stageValue.sourceStandard}
-                {item.usedFallbackToNasem ? ' (fallback)' : ''}
+                {sv
+                  ? `${sv.sourceStandard}${sv.activityTierNote ? ` · ${sv.activityTierNote}` : ''}`
+                  : plan.standardRequested === 'icmr_nin'
+                    ? 'ICMR-NIN 2020'
+                    : 'NASEM / NIH ODS DRI'}
               </span>
             </div>
           </div>
@@ -274,9 +290,14 @@ export function DailyNutritionPage() {
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {item.meta.isLimitMetric ? 'Daily Limit' : 'Target'}
             </p>
-            <p className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white mt-0.5">
-              {item.meta.isLimitMetric ? '<' : ''}
-              {formatNum(target, unit)} {unit}
+            <p
+              className={`font-mono tabular-nums font-semibold mt-0.5 ${
+                target === null ? 'italic font-normal text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'
+              }`}
+            >
+              {target === null
+                ? 'Data unavailable'
+                : `${item.meta.isLimitMetric ? '<' : ''}${formatNum(target, unit)} ${unit}`}
             </p>
           </div>
           <div>
@@ -292,13 +313,13 @@ export function DailyNutritionPage() {
           <div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {item.meta.isLimitMetric
-                ? consumed !== null && consumed > target
+                ? consumed !== null && target !== null && consumed > target
                   ? 'Over by'
                   : 'Headroom'
                 : 'Remaining'}
             </p>
             <p className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white mt-0.5">
-              {consumed === null
+              {consumed === null || target === null
                 ? '—'
                 : item.meta.isLimitMetric && consumed > target
                   ? `${formatNum(consumed - target, unit)} ${unit}`
@@ -314,9 +335,15 @@ export function DailyNutritionPage() {
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
             <span className="font-mono tabular-nums">
-              {pct !== null ? `${pct}% of ${item.meta.isLimitMetric ? 'limit' : 'target'}` : 'No verified foods logged'}
+              {target === null
+                ? 'No reference in selected standard'
+                : pct !== null
+                  ? `${pct}% of ${item.meta.isLimitMetric ? 'limit' : 'target'}`
+                  : 'No verified foods logged'}
             </span>
-            {ul !== undefined ? (
+            {target === null ? (
+              <span>UL: Data unavailable</span>
+            ) : ul !== undefined ? (
               <span className="font-mono tabular-nums">
                 UL: {formatNum(ul, unit)} {unit}
               </span>
@@ -326,7 +353,7 @@ export function DailyNutritionPage() {
           </div>
         </div>
 
-        {overUl && (
+        {overUl && sv && (
           <div
             className={`flex items-start gap-2 rounded-lg border p-2 text-[11px] ${
               supplementUlOnly
@@ -337,8 +364,8 @@ export function DailyNutritionPage() {
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
               {supplementUlOnly
-                ? `Total food intake is above ${formatNum(ul!, unit)} ${unit}, which is a reference UL for non-food/supplemental forms only${item.stageValue.ulNote ? ` (${item.stageValue.ulNote})` : ''}.`
-                : `Exceeds ${item.meta.isLimitMetric ? 'safe intake limit' : 'Tolerable Upper Intake Level (UL)'}${item.stageValue.ulNote ? ` (${item.stageValue.ulNote})` : ''}.`}
+                ? `Total food intake is above ${formatNum(ul!, unit)} ${unit}, which is a reference UL for non-food/supplemental forms only${sv.ulNote ? ` (${sv.ulNote})` : ''}.`
+                : `Exceeds ${item.meta.isLimitMetric ? 'safe intake limit' : 'Tolerable Upper Intake Level (UL)'}${sv.ulNote ? ` (${sv.ulNote})` : ''}.`}
             </span>
           </div>
         )}
@@ -617,7 +644,7 @@ export function DailyNutritionPage() {
                 ]}
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Standards are never mixed silently. Where ICMR-NIN 2020 lacks a table row, cards explicitly show <span className="font-medium">NASEM / NIH ODS DRI (fallback)</span>.
+                Standards are never mixed silently. Where ICMR-NIN 2020 lacks an age/sex reference value, cards show <span className="font-medium">Data unavailable</span> — switch to NASEM / NIH ODS DRI to view those nutrients.
               </p>
             </div>
           </div>

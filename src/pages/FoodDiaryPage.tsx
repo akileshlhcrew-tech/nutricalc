@@ -245,10 +245,14 @@ export function FoodDiaryPage() {
             const item = nutrientPlan.allMicronutrients.find((n) => n.meta.key === key);
             if (!item) return null;
             const consumed = microAgg[key].consumed;
-            const target = item.stageValue.target;
+            const target = item.stageValue?.target ?? null;
             const unit = item.meta.unit;
-            const pct = consumed !== null && target > 0 ? Math.round((consumed / target) * 100) : null;
-            const isOverLimit = item.meta.isLimitMetric && consumed !== null && consumed > target;
+            const pct =
+              consumed !== null && target !== null && target > 0
+                ? Math.round((consumed / target) * 100)
+                : null;
+            const isOverLimit =
+              item.meta.isLimitMetric && consumed !== null && target !== null && consumed > target;
             return (
               <div
                 key={key}
@@ -267,7 +271,9 @@ export function FoodDiaryPage() {
                   {consumed === null ? 'Data unavailable' : `${round(consumed, consumed >= 10 ? 0 : 1)} ${unit}`}
                 </p>
                 <p className="mt-0.5 text-[10px] font-mono tabular-nums text-slate-500">
-                  {item.meta.isLimitMetric ? '<' : ''}{target} {unit} {pct !== null ? `· ${pct}%` : ''}
+                  {target === null
+                    ? 'Data unavailable'
+                    : `${item.meta.isLimitMetric ? '<' : ''}${target} ${unit} ${pct !== null ? `· ${pct}%` : ''}`}
                 </p>
               </div>
             );

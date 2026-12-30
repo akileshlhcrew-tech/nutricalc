@@ -302,12 +302,18 @@ export type LifeStageGroup =
   | 'child_9_13'
   | 'teen_14_18_m'
   | 'teen_14_18_f'
-  | 'adult_19_50_m'
-  | 'adult_19_50_f'
-  | 'older_51_plus_m'
-  | 'older_51_plus_f'
+  | 'adult_19_30_m'
+  | 'adult_19_30_f'
+  | 'adult_31_50_m'
+  | 'adult_31_50_f'
+  | 'older_51_70_m'
+  | 'older_51_70_f'
+  | 'older_71_plus_m'
+  | 'older_71_plus_f'
   | 'pregnancy'
   | 'breastfeeding';
+
+export type IcmrWorkTier = 'sedentary' | 'moderate' | 'heavy';
 
 export type NutrientRefType = 'RDA' | 'EAR' | 'AI' | 'Safe Intake' | 'CDRR';
 
@@ -318,6 +324,7 @@ export interface NutrientStageValue {
   ul?: number;
   ulNote?: string;
   sourceStandard: 'ICMR-NIN 2020' | 'NASEM / NIH ODS DRI' | 'WHO Guideline';
+  activityTierNote?: string;
 }
 
 export interface NutrientMetadata {
@@ -337,6 +344,10 @@ export interface NutrientMetadata {
   limitations: string;
   isLimitMetric?: boolean; // e.g. sodium — staying below threshold is preferable
   icmrNin2020?: Partial<Record<LifeStageGroup, NutrientStageValue>>;
+  icmrNin2020ByWorkTier?: {
+    male: Record<IcmrWorkTier, NutrientStageValue>;
+    female: Record<IcmrWorkTier, NutrientStageValue>;
+  };
   nasemDri: Record<LifeStageGroup, NutrientStageValue>;
 }
 

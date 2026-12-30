@@ -1,7 +1,9 @@
 import type {
+  ActivityLevel,
   DiaryEntry,
   DietaryPreference,
   FoodItem,
+  IcmrWorkTier,
   LifeStageGroup,
   MicronutrientKey,
   NutrientMetadata,
@@ -32,8 +34,68 @@ export function resolveLifeStage(
   if (safeAge <= 8) return 'child_4_8';
   if (safeAge <= 13) return 'child_9_13';
   if (safeAge <= 18) return sex === 'male' ? 'teen_14_18_m' : 'teen_14_18_f';
-  if (safeAge <= 50) return sex === 'male' ? 'adult_19_50_m' : 'adult_19_50_f';
-  return sex === 'male' ? 'older_51_plus_m' : 'older_51_plus_f';
+  if (safeAge <= 30) return sex === 'male' ? 'adult_19_30_m' : 'adult_19_30_f';
+  if (safeAge <= 50) return sex === 'male' ? 'adult_31_50_m' : 'adult_31_50_f';
+  if (safeAge <= 70) return sex === 'male' ? 'older_51_70_m' : 'older_51_70_f';
+  return sex === 'male' ? 'older_71_plus_m' : 'older_71_plus_f';
+}
+
+export function mapActivityToIcmrWorkTier(activityLevel: ActivityLevel): IcmrWorkTier {
+  if (activityLevel === 'very' || activityLevel === 'extra') return 'heavy';
+  if (activityLevel === 'moderate') return 'moderate';
+  return 'sedentary';
+}
+
+function applyNasemSubgroupOverrides(
+  key: MicronutrientKey,
+  base: NutrientStageValue,
+  age: number,
+  sex: Sex,
+  lifeStage: LifeStageGroup
+): NutrientStageValue {
+  // Children 9-13 sex-specific Potassium AI (NASEM 2019: boys 2,500 mg, girls 2,300 mg)
+  if (lifeStage === 'child_9_13' && key === 'potassium' && sex === 'female') {
+    return { ...base, target: 2300 };
+  }
+
+  // Pregnancy age-specific NASEM / NIH ODS DRI differences (14-18 vs 19-30 vs 31-50)
+  if (lifeStage === 'pregnancy') {
+    if (age <= 18) {
+      if (key === 'vitamin_a') return { ...base, target: 750, ul: 2800 };
+      if (key === 'vitamin_c') return { ...base, target: 80, ul: 1800 };
+      if (key === 'vitamin_e') return { ...base, ul: 800 };
+      if (key === 'vitamin_k') return { ...base, target: 75 };
+      if (key === 'calcium') return { ...base, target: 1300, ul: 3000 };
+      if (key === 'magnesium') return { ...base, target: 400 };
+      if (key === 'zinc') return { ...base, target: 12, ul: 34 };
+      if (key === 'potassium') return { ...base, target: 2600 };
+      if (key === 'phosphorus') return { ...base, target: 1250, ul: 3500 };
+      if (key === 'chromium') return { ...base, target: 29 };
+    } else if (age >= 31) {
+      if (key === 'magnesium') return { ...base, target: 360 };
+    }
+  }
+
+  // Lactation age-specific NASEM / NIH ODS DRI differences (14-18 vs 19-30 vs 31-50)
+  if (lifeStage === 'breastfeeding') {
+    if (age <= 18) {
+      if (key === 'vitamin_a') return { ...base, target: 1200, ul: 2800 };
+      if (key === 'vitamin_c') return { ...base, target: 115, ul: 1800 };
+      if (key === 'vitamin_e') return { ...base, ul: 800 };
+      if (key === 'vitamin_k') return { ...base, target: 75 };
+      if (key === 'calcium') return { ...base, target: 1300, ul: 3000 };
+      if (key === 'iron') return { ...base, target: 10 };
+      if (key === 'magnesium') return { ...base, target: 360 };
+      if (key === 'zinc') return { ...base, target: 13, ul: 34 };
+      if (key === 'potassium') return { ...base, target: 2500 };
+      if (key === 'phosphorus') return { ...base, target: 1250, ul: 4000 };
+      if (key === 'chromium') return { ...base, target: 44 };
+    } else if (age >= 31) {
+      if (key === 'magnesium') return { ...base, target: 320 };
+    }
+  }
+
+  return base;
 }
 
 export interface MacroRequirementSummary {
@@ -53,8 +115,8 @@ export interface MacroRequirementSummary {
 
 export interface ResolvedMicronutrient {
   meta: NutrientMetadata;
-  stageValue: NutrientStageValue;
-  usedFallbackToNasem: boolean;
+  stageValue: NutrientStageValue | null;
+  isUnavailable: boolean;
 }
 
 export interface DailyNutrientPlan {
@@ -141,16 +203,31 @@ export function calculateDailyNutrientRequirements(profile: UserProfile): DailyN
     glassSizeMl: 250,
   });
 
+  const icmrWorkTier = mapActivityToIcmrWorkTier(profile.activityLevel);
+  const isAdultNonPregLact =
+    age >= 19 && lifeStage !== 'pregnancy' && lifeStage !== 'breastfeeding';
+
   const resolved: ResolvedMicronutrient[] = NUTRIENT_REFERENCES.map((meta) => {
-    const icmrValue = standardRequested === 'icmr_nin' ? meta.icmrNin2020?.[lifeStage] : undefined;
-    if (icmrValue) {
-      return { meta, stageValue: icmrValue, usedFallbackToNasem: false };
+    if (standardRequested === 'icmr_nin') {
+      const activityValue =
+        isAdultNonPregLact && meta.icmrNin2020ByWorkTier
+          ? meta.icmrNin2020ByWorkTier[sex][icmrWorkTier]
+          : undefined;
+      const icmrValue = activityValue ?? meta.icmrNin2020?.[lifeStage];
+      if (!icmrValue) {
+        return { meta, stageValue: null, isUnavailable: true };
+      }
+      return { meta, stageValue: icmrValue, isUnavailable: false };
     }
-    return {
-      meta,
-      stageValue: meta.nasemDri[lifeStage],
-      usedFallbackToNasem: standardRequested === 'icmr_nin',
-    };
+
+    const nasemValue = applyNasemSubgroupOverrides(
+      meta.key,
+      meta.nasemDri[lifeStage],
+      age,
+      sex,
+      lifeStage
+    );
+    return { meta, stageValue: nasemValue, isUnavailable: false };
   });
 
   return {
