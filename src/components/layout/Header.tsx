@@ -33,13 +33,25 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-6">
-          {/* Brand wordmark */}
+          {/* Brand logo & wordmark */}
           <Link
             to="/"
-            className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white whitespace-nowrap shrink-0"
-            style={{ fontFamily: 'var(--font-display)' }}
+            className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0"
+            aria-label="NutriCalc home"
           >
-            Nutri<span className="text-emerald-600 dark:text-emerald-400">Calc</span>
+            <img
+              src="/nutricalc-icon.png"
+              alt="NutriCalc logo"
+              width={36}
+              height={36}
+              className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0 rounded-md dark:bg-white dark:p-0.5"
+            />
+            <span
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#0F172A] dark:text-white leading-none"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Nutri<span className="text-emerald-600 dark:text-emerald-400">Calc</span>
+            </span>
           </Link>
 
           {/* Primary desktop navigation (exact 7 links) */}
@@ -102,9 +114,23 @@ export function Header() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-lg font-bold text-[#0F172A] dark:text-white" style={{ fontFamily: 'var(--font-display)' }}>
-                Nutri<span className="text-emerald-600 dark:text-emerald-400">Calc</span>
-              </span>
+              <Link
+                to="/"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                aria-label="NutriCalc home"
+              >
+                <img
+                  src="/nutricalc-icon.png"
+                  alt="NutriCalc logo"
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 object-contain shrink-0 rounded-md dark:bg-white dark:p-0.5"
+                />
+                <span className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-white leading-none" style={{ fontFamily: 'var(--font-display)' }}>
+                  Nutri<span className="text-emerald-600 dark:text-emerald-400">Calc</span>
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}

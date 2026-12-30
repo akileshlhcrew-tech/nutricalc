@@ -397,16 +397,29 @@ export function Breadcrumbs({ items }: { items: Array<{ label: string; to?: stri
   );
 }
 
-export function PageSeo({ title, description }: { title: string; description: string }) {
+export function PageSeo({
+  title,
+  description,
+  exactTitle = false,
+}: {
+  title: string;
+  description: string;
+  exactTitle?: boolean;
+}) {
   useEffect(() => {
-    document.title = `${title} | NutriCalc`;
+    const fullTitle = exactTitle ? title : `${title} | NutriCalc`;
+    document.title = fullTitle;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute('content', description);
     const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', `${title} | NutriCalc`);
+    if (ogTitle) ogTitle.setAttribute('content', fullTitle);
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) ogDesc.setAttribute('content', description);
-  }, [title, description]);
+    const twTitle = document.querySelector('meta[name="twitter:title"]');
+    if (twTitle) twTitle.setAttribute('content', fullTitle);
+    const twDesc = document.querySelector('meta[name="twitter:description"]');
+    if (twDesc) twDesc.setAttribute('content', description);
+  }, [title, description, exactTitle]);
   return null;
 }
 

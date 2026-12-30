@@ -75,8 +75,9 @@ export function HomePage() {
   return (
     <div>
       <PageSeo
-        title="Understand Your Body. Transform Your Health."
-        description="Calculate daily calories, BMR, TDEE, BMI, and macros with NutriCalc. Track food, plan meals, log workouts, and view trends privately in your browser."
+        title="NutriCalc – Health & Nutrition Calculators"
+        description="NutriCalc provides free health, calorie, nutrition and fitness calculators to help you make informed wellness decisions."
+        exactTitle
       />
 
       {/* Section 1: Hero */}

@@ -1,0 +1,21 @@
+{
+  "name": "NutriCalc",
+  "short_name": "NutriCalc",
+  "description": "NutriCalc provides free health, calorie, nutrition and fitness calculators to help you make informed wellness decisions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
