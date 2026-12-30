@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NutriCalc – Calorie Calculator, Nutrition &amp; Fitness Platform</title>
+    <meta
+      name="description"
+      content="Calculate daily calories, BMR, TDEE, BMI, and macros with NutriCalc. Track food, plan meals, log workouts, and view trends privately in your browser."
+    />
+    <meta property="og:title" content="NutriCalc – Calorie Calculator, Nutrition & Fitness Platform" />
+    <meta
+      property="og:description"
+      content="Free health calculators, Indian & international food database, daily food diary, meal planner, exercise tracker, and analytics — saved locally."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NutriCalc" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NutriCalc – Calorie Calculator, Nutrition & Fitness Platform" />
+    <meta
+      name="twitter:description"
+      content="Calculate daily calories, understand your body, track nutrition, and plan smarter meals with free, private tools."
+    />
+    <meta name="theme-color" content="#059669" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('nutricalc_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "NutriCalc",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "All",
+        "description": "Free all-in-one calorie calculator, health measurement suite, food database, meal planner, and fitness tracking platform.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5F9] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
