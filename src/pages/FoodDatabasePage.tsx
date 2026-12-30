@@ -5,7 +5,8 @@ import { useApp } from '../context/AppContext';
 import { FOOD_CATEGORIES } from '../data/foods';
 import { round } from '../utils/formulas';
 import { todayIso } from '../utils/storage';
-import { Breadcrumbs, Button, Card, Input, Modal, PageSeo, SafetyNotice, Select } from '../components/ui/Primitives';
+import { Breadcrumbs, Button, Card, Input, Modal, PageSeo, SafeImage, SafetyNotice, Select } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 import type { FoodItem, MealCategory } from '../types';
 
 export function NutritionSubNav({ active }: { active: 'database' | 'diary' | 'daily' | 'water' | 'macros' }) {
@@ -152,18 +153,28 @@ export function FoodDatabasePage() {
       <Breadcrumbs items={[{ label: 'Nutrition' }, { label: 'Food Database' }]} />
       <NutritionSubNav active="database" />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-            Food Calorie Database
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Search South Indian, North Indian, and international staples. Compare items, save custom dishes, and log directly to your diary.
-          </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+        <div className="lg:col-span-7 flex flex-col items-start gap-4">
+          <div className="max-w-2xl">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+              Food Calorie Database
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              Search South Indian, North Indian, and international staples. Compare items, save custom dishes, and log directly to your diary.
+            </p>
+          </div>
+          <Button onClick={() => setCustomOpen(true)}>
+            <Plus className="w-4 h-4" /> Add Custom Food
+          </Button>
         </div>
-        <Button onClick={() => setCustomOpen(true)}>
-          <Plus className="w-4 h-4" /> Add Custom Food
-        </Button>
+        <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+          <SafeImage
+            src={SITE_IMAGES.mealPrepIndianGlobal.src}
+            alt={SITE_IMAGES.mealPrepIndianGlobal.alt}
+            loading="eager"
+            className="w-full h-full object-cover"
+          />
+        </div>
       </div>
 
       <SafetyNotice type="info" title="Estimated Nutrition Reference Values">

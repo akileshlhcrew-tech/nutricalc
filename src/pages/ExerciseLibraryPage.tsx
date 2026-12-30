@@ -26,9 +26,11 @@ import {
   EmptyState,
   Input,
   PageSeo,
+  SafeImage,
   SafetyNotice,
   SegmentedToggle,
 } from '../components/ui/Primitives';
+import { getExerciseImage, SITE_IMAGES } from '../utils/images';
 import type { ExerciseDifficulty, ExerciseLibraryCategory } from '../types';
 
 export function FitnessSubNav({ active }: { active: 'tracker' | 'library' | 'calculator' }) {
@@ -91,13 +93,23 @@ export function ExerciseLibraryPage() {
       <Breadcrumbs items={[{ label: 'Fitness', to: '/fitness' }, { label: 'Exercise Library' }]} />
       <FitnessSubNav active="library" />
 
-      <div className="max-w-3xl mb-6">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-          Exercise Library
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-          Browse guided movement options across 9 categories with difficulty filters, step-by-step form cues, targeted muscles, safety precautions, and approximate MET-based burn estimates.
-        </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+        <div className="lg:col-span-7">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+            Exercise Library
+          </h1>
+          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+            Browse guided movement options across 9 categories with difficulty filters, step-by-step form cues, targeted muscles, safety precautions, and approximate MET-based burn estimates.
+          </p>
+        </div>
+        <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+          <SafeImage
+            src={SITE_IMAGES.exerciseHomeFitness.src}
+            alt={SITE_IMAGES.exerciseHomeFitness.alt}
+            loading="eager"
+            className="w-full h-full object-cover"
+          />
+        </div>
       </div>
 
       {/* Filters & Search */}
@@ -342,6 +354,20 @@ export function ExerciseDetailPage() {
               {exercise.description}
             </p>
           </div>
+
+          {(() => {
+            const exImg = getExerciseImage(exercise.category);
+            return (
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+                <SafeImage
+                  src={exImg.src}
+                  alt={exImg.alt}
+                  loading="eager"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            );
+          })()}
 
           {/* Quick Spec Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

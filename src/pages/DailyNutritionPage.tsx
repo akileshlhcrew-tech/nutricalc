@@ -29,10 +29,12 @@ import {
   Input,
   PageSeo,
   ProgressBar,
+  SafeImage,
   SafetyNotice,
   SegmentedToggle,
   Select,
 } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 import { NutritionSubNav } from './FoodDatabasePage';
 import type { ActivityLevel, DietaryPreference, NutrientStandard, Sex, WaterLogEntry } from '../types';
 
@@ -430,29 +432,39 @@ export function DailyNutritionPage() {
       <Breadcrumbs items={[{ label: 'Nutrition', to: '/food-calorie-calculator' }, { label: 'Daily Nutrient Targets' }]} />
       <NutritionSubNav active="daily" />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-        <div className="max-w-3xl">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-            Daily Nutrient Requirements &amp; Summary
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Personalized daily targets for calories, macronutrients, all 13 vitamins, all 14 minerals, fibre, and water — synced live with your Food Diary and Water Tracker.
-          </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+        <div className="lg:col-span-7 flex flex-col items-start gap-4">
+          <div className="max-w-3xl">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+              Daily Nutrient Requirements &amp; Summary
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              Personalized daily targets for calories, macronutrients, all 13 vitamins, all 14 minerals, fibre, and water — synced live with your Food Diary and Water Tracker.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <input
+              type="date"
+              aria-label="Summary date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2E]"
+            />
+            <Button variant="outline" size="sm" onClick={() => setShowProfileEditor((v) => !v)}>
+              <SlidersHorizontal className="w-3.5 h-3.5" /> {showProfileEditor ? 'Hide Profile' : 'Edit Profile'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportCsv}>
+              <Download className="w-3.5 h-3.5" /> CSV
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <input
-            type="date"
-            aria-label="Summary date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2E]"
+        <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+          <SafeImage
+            src={SITE_IMAGES.vitaminsMineralsProduce.src}
+            alt={SITE_IMAGES.vitaminsMineralsProduce.alt}
+            loading="eager"
+            className="w-full h-full object-cover"
           />
-          <Button variant="outline" size="sm" onClick={() => setShowProfileEditor((v) => !v)}>
-            <SlidersHorizontal className="w-3.5 h-3.5" /> {showProfileEditor ? 'Hide Profile' : 'Edit Profile'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExportCsv}>
-            <Download className="w-3.5 h-3.5" /> CSV
-          </Button>
         </div>
       </div>
 

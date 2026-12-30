@@ -28,10 +28,12 @@ import {
   Input,
   PageSeo,
   ProgressBar,
+  SafeImage,
   SafetyNotice,
   SegmentedToggle,
   Select,
 } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 import { NutritionSubNav } from './FoodDatabasePage';
 import type { ActivityLevel, Sex, WaterLogEntry } from '../types';
 
@@ -180,13 +182,23 @@ export function WaterIntakePage() {
       <Breadcrumbs items={[{ label: 'Nutrition', to: '/food-calorie-calculator' }, { label: 'Water Intake Calculator' }]} />
       <NutritionSubNav active="water" />
 
-      <div className="max-w-3xl mb-6">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-          Personalized Water Intake Calculator
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-          Estimate your approximate total fluid requirement and suggested drinking-water target using transparent National Academies (IOM) and exercise hydration principles, then track today’s intake privately in your browser.
-        </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+        <div className="lg:col-span-7">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+            Personalized Water Intake Calculator
+          </h1>
+          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+            Estimate your approximate total fluid requirement and suggested drinking-water target using transparent National Academies (IOM) and exercise hydration principles, then track today’s intake privately in your browser.
+          </p>
+        </div>
+        <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+          <SafeImage
+            src={SITE_IMAGES.hydrationFreshWater.src}
+            alt={SITE_IMAGES.hydrationFreshWater.alt}
+            loading="eager"
+            className="w-full h-full object-cover"
+          />
+        </div>
       </div>
 
       {/* Prominent Health Safety Warning */}

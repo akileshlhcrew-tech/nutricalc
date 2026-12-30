@@ -14,6 +14,7 @@ import {
   lbsToKg,
 } from '../utils/formulas';
 import { Button, Card, Input, PageSeo, SafeImage, SegmentedToggle, Select } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 import type { ActivityLevel, Sex, UnitSystem } from '../types';
 
 const SAMPLE_WEIGHT_TREND = [
@@ -120,8 +121,9 @@ export function HomePage() {
 
             <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 min-h-[320px] lg:min-h-[420px]">
               <SafeImage
-                src="/src/assets/images/hero_nutrition_flatlay_1798615689361.jpg"
-                alt="Balanced healthy bowl with greens, quinoa, chickpeas, and avocado"
+                src={SITE_IMAGES.heroNutrition.src}
+                alt={SITE_IMAGES.heroNutrition.alt}
+                loading="eager"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent flex items-end p-6">
@@ -472,19 +474,35 @@ export function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {ARTICLES.slice(0, 3).map((art) => (
-            <Link
-              key={art.slug}
-              to={`/health-knowledge-center/${art.slug}`}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2E] p-5 hover:border-emerald-500/60 transition-colors"
-            >
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {art.category} · {art.readTime}
-              </p>
-              <h3 className="mt-2 text-base font-semibold text-[#0F172A] dark:text-white">{art.title}</h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{art.summary}</p>
-            </Link>
-          ))}
+          {ARTICLES.slice(0, 3).map((art, idx) => {
+            const cardImg = [
+              SITE_IMAGES.caloriesMetabolism,
+              SITE_IMAGES.bodyHealthMeasurement,
+              SITE_IMAGES.vitaminsMineralsProduce,
+            ][idx];
+            return (
+              <Link
+                key={art.slug}
+                to={`/health-knowledge-center/${art.slug}`}
+                className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2E] hover:border-emerald-500/60 transition-colors flex flex-col"
+              >
+                <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  <SafeImage
+                    src={cardImg.src}
+                    alt={cardImg.alt}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="p-5 flex-1">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {art.category} · {art.readTime}
+                  </p>
+                  <h3 className="mt-2 text-base font-semibold text-[#0F172A] dark:text-white">{art.title}</h3>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{art.summary}</p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

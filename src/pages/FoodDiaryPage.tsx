@@ -7,7 +7,8 @@ import { calcMacrosFromCalories, round } from '../utils/formulas';
 import { aggregateDailyMicronutrients, calculateDailyNutrientRequirements } from '../utils/nutrientRequirements';
 import { exportReportPdf, exportToCsv } from '../utils/exports';
 import { todayIso } from '../utils/storage';
-import { Breadcrumbs, Button, Card, EmptyState, Input, Modal, PageSeo, ProgressBar, ProgressRing, Select } from '../components/ui/Primitives';
+import { Breadcrumbs, Button, Card, EmptyState, Input, Modal, PageSeo, ProgressBar, ProgressRing, SafeImage, Select } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 import { NutritionSubNav } from './FoodDatabasePage';
 import type { MealCategory, MicronutrientKey } from '../types';
 
@@ -159,35 +160,45 @@ export function FoodDiaryPage() {
       <Breadcrumbs items={[{ label: 'Nutrition' }, { label: 'Food Diary' }]} />
       <NutritionSubNav active="diary" />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">Daily Food Diary</h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Track meals date-wise and compare intake against your personal targets.</p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+        <div className="lg:col-span-7 flex flex-col items-start gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">Daily Food Diary</h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Track meals date-wise and compare intake against your personal targets.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2E]" />
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!prevDate}
+              onClick={() => {
+                if (!prevDate) return;
+                const copied = duplicateDiaryDate(prevDate, date);
+                if (copied > 0) {
+                  showToast(`Copied ${copied} ${copied === 1 ? 'entry' : 'entries'} from ${prevDate}.`);
+                } else {
+                  showToast(`No food entries logged on ${prevDate} to copy.`, 'info');
+                }
+              }}
+            >
+              <Copy className="w-3.5 h-3.5" /> Copy Yesterday
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={dayEntries.length === 0}>
+              <Download className="w-3.5 h-3.5" /> CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportPdf}>
+              <Download className="w-3.5 h-3.5" /> PDF
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2E]" />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!prevDate}
-            onClick={() => {
-              if (!prevDate) return;
-              const copied = duplicateDiaryDate(prevDate, date);
-              if (copied > 0) {
-                showToast(`Copied ${copied} ${copied === 1 ? 'entry' : 'entries'} from ${prevDate}.`);
-              } else {
-                showToast(`No food entries logged on ${prevDate} to copy.`, 'info');
-              }
-            }}
-          >
-            <Copy className="w-3.5 h-3.5" /> Copy Yesterday
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={dayEntries.length === 0}>
-            <Download className="w-3.5 h-3.5" /> CSV
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExportPdf}>
-            <Download className="w-3.5 h-3.5" /> PDF
-          </Button>
+        <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+          <SafeImage
+            src={SITE_IMAGES.caloriesMetabolism.src}
+            alt={SITE_IMAGES.caloriesMetabolism.alt}
+            loading="eager"
+            className="w-full h-full object-cover"
+          />
         </div>
       </div>
 

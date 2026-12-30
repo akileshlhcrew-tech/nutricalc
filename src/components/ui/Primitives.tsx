@@ -427,10 +427,12 @@ export function SafeImage({
   src,
   alt,
   className,
+  loading = 'lazy',
 }: {
   src: string;
   alt: string;
   className?: string;
+  loading?: 'lazy' | 'eager';
 }) {
   const [failed, setFailed] = React.useState(false);
   if (failed) {
@@ -449,6 +451,8 @@ export function SafeImage({
     <img
       src={src}
       alt={alt}
+      loading={loading}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

@@ -5,7 +5,8 @@ import { useApp } from '../context/AppContext';
 import { formatWeight, KCAL_PER_KG_FAT_APPROX, round } from '../utils/formulas';
 import { exportToCsv } from '../utils/exports';
 import { todayIso } from '../utils/storage';
-import { Breadcrumbs, Button, Card, EmptyState, Input, PageSeo, ProgressBar, SafetyNotice } from '../components/ui/Primitives';
+import { Breadcrumbs, Button, Card, EmptyState, Input, PageSeo, ProgressBar, SafeImage, SafetyNotice } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 
 export function WeightManagementPage() {
   const { profile, updateProfile, weightLogs, addWeightLog, deleteWeightLog, showToast } = useApp();
@@ -48,24 +49,34 @@ export function WeightManagementPage() {
       <PageSeo title="Weight Management & Progress Planner" description="Log actual body weight, track trends, and estimate realistic non-guaranteed goal timelines." />
       <Breadcrumbs items={[{ label: 'Weight Management' }]} />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">Weight Management Planner</h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Track real logged weights over time alongside approximate, non-guaranteed timeline projections.
-          </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+        <div className="lg:col-span-7 flex flex-col items-start gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-white">Weight Management Planner</h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              Track real logged weights over time alongside approximate, non-guaranteed timeline projections.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={weightLogs.length === 0}
+            onClick={() => {
+              exportToCsv('nutricalc-weight-history.csv', weightLogs.map((w) => ({ Date: w.date, WeightKg: w.weightKg, Notes: w.notes })));
+              showToast('Exported weight history CSV.');
+            }}
+          >
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={weightLogs.length === 0}
-          onClick={() => {
-            exportToCsv('nutricalc-weight-history.csv', weightLogs.map((w) => ({ Date: w.date, WeightKg: w.weightKg, Notes: w.notes })));
-            showToast('Exported weight history CSV.');
-          }}
-        >
-          <Download className="w-3.5 h-3.5" /> Export CSV
-        </Button>
+        <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+          <SafeImage
+            src={SITE_IMAGES.healthyWeightLifestyle.src}
+            alt={SITE_IMAGES.healthyWeightLifestyle.alt}
+            loading="eager"
+            className="w-full h-full object-cover"
+          />
+        </div>
       </div>
 
       <SafetyNotice type="info" title="Projections vs. Actual Results">

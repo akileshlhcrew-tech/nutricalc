@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Mail, User } from 'lucide-react';
-import { Breadcrumbs, Button, Card, Input, PageSeo, SafetyNotice } from '../components/ui/Primitives';
+import { Breadcrumbs, Button, Card, Input, PageSeo, SafeImage, SafetyNotice } from '../components/ui/Primitives';
+import { SITE_IMAGES } from '../utils/images';
 import { useApp } from '../context/AppContext';
 
 const ABOUT_OFFERINGS = [
@@ -37,14 +38,24 @@ export function AboutPage() {
         <Breadcrumbs items={[{ label: 'About' }]} />
 
         {/* Hero / Intro */}
-        <header className="mt-4 max-w-3xl space-y-5">
-          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">About NutriCalc</p>
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] dark:text-white leading-[1.12]">
-            Empowering Better Health Through Knowledge.
-          </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            NutriCalc is an all-in-one health, nutrition, and fitness calculator platform designed to make understanding your body easier.
-          </p>
+        <header className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">About NutriCalc</p>
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] dark:text-white leading-[1.12]">
+              Empowering Better Health Through Knowledge.
+            </h1>
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+              NutriCalc is an all-in-one health, nutrition, and fitness calculator platform designed to make understanding your body easier.
+            </p>
+          </div>
+          <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
+            <SafeImage
+              src={SITE_IMAGES.bodyHealthMeasurement.src}
+              alt={SITE_IMAGES.bodyHealthMeasurement.alt}
+              loading="eager"
+              className="w-full h-full object-cover"
+            />
+          </div>
         </header>
 
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
