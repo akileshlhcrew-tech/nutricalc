@@ -42,7 +42,10 @@ import {
 
 import { FoodDatabasePage } from './pages/FoodDatabasePage';
 import { FoodDiaryPage } from './pages/FoodDiaryPage';
+import { DailyNutritionPage } from './pages/DailyNutritionPage';
 import { FitnessPage } from './pages/FitnessPage';
+import { ExerciseDetailPage, ExerciseLibraryPage } from './pages/ExerciseLibraryPage';
+import { ScientificReferenceDetailPage, ScientificReferencesListPage } from './pages/ScientificReferencesPage';
 import { WeightManagementPage } from './pages/WeightManagementPage';
 import { ArticleDetailPage, ArticlesListPage } from './pages/ArticlesPage';
 import { AboutPage, ContactPage, HealthDisclaimerPage } from './pages/LegalAndInfoPages';
@@ -114,9 +117,16 @@ export default function App() {
                 {/* Nutrition, Fitness & Weight */}
                 <Route path="/food-calorie-calculator" element={<FoodDatabasePage />} />
                 <Route path="/food-diary" element={<FoodDiaryPage />} />
+                <Route path="/daily-nutrition" element={<DailyNutritionPage />} />
                 <Route path="/fitness" element={<FitnessPage />} />
                 <Route path="/fitness-calculators" element={<Navigate to="/fitness" replace />} />
+                <Route path="/exercise-library" element={<ExerciseLibraryPage />} />
+                <Route path="/exercise-library/:slug" element={<ExerciseDetailPage />} />
                 <Route path="/weight-loss-planner" element={<WeightManagementPage />} />
+
+                {/* Scientific References Center */}
+                <Route path="/scientific-references" element={<ScientificReferencesListPage />} />
+                <Route path="/scientific-references/:slug" element={<ScientificReferenceDetailPage />} />
 
                 {/* Health Knowledge Center */}
                 <Route path="/health-knowledge-center" element={<ArticlesListPage />} />

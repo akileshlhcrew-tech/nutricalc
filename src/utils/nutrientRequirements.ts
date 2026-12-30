@@ -1,0 +1,275 @@
+import type {
+  DiaryEntry,
+  DietaryPreference,
+  FoodItem,
+  LifeStageGroup,
+  MicronutrientKey,
+  NutrientMetadata,
+  NutrientStageValue,
+  NutrientStandard,
+  Sex,
+  UserProfile,
+} from '../types';
+import { NUTRIENT_REFERENCES } from '../data/nutrientReferences';
+import {
+  calcBmrMifflin,
+  calcHydrationNeeds,
+  calcTdee,
+  round,
+} from './formulas';
+
+export function resolveLifeStage(
+  age: number,
+  sex: Sex,
+  isPregnant = false,
+  isBreastfeeding = false
+): LifeStageGroup {
+  const safeAge = Math.max(4, Math.min(110, Math.round(Number(age) || 25)));
+  if (sex === 'female' && safeAge >= 14 && safeAge <= 50) {
+    if (isPregnant) return 'pregnancy';
+    if (isBreastfeeding) return 'breastfeeding';
+  }
+  if (safeAge <= 8) return 'child_4_8';
+  if (safeAge <= 13) return 'child_9_13';
+  if (safeAge <= 18) return sex === 'male' ? 'teen_14_18_m' : 'teen_14_18_f';
+  if (safeAge <= 50) return sex === 'male' ? 'adult_19_50_m' : 'adult_19_50_f';
+  return sex === 'male' ? 'older_51_plus_m' : 'older_51_plus_f';
+}
+
+export interface MacroRequirementSummary {
+  calories: number;
+  caloriesNote: string;
+  proteinGrams: number;
+  proteinRange: [number, number];
+  carbsGrams: number;
+  carbsRange: [number, number];
+  totalFatGrams: number;
+  totalFatRange: [number, number];
+  saturatedFatMaxGrams: number;
+  fiberGrams: number;
+  waterDrinkingMl: number;
+  waterTotalMl: number;
+}
+
+export interface ResolvedMicronutrient {
+  meta: NutrientMetadata;
+  stageValue: NutrientStageValue;
+  usedFallbackToNasem: boolean;
+}
+
+export interface DailyNutrientPlan {
+  lifeStage: LifeStageGroup;
+  standardRequested: NutrientStandard;
+  macros: MacroRequirementSummary;
+  vitamins: ResolvedMicronutrient[];
+  minerals: ResolvedMicronutrient[];
+  allMicronutrients: ResolvedMicronutrient[];
+  specialNotes: string[];
+}
+
+export function calculateDailyNutrientRequirements(profile: UserProfile): DailyNutrientPlan {
+  const age = Math.max(4, Math.min(110, Number(profile.age) || 29));
+  const sex = profile.sex;
+  const heightCm = Math.max(90, Math.min(240, Number(profile.heightCm) || 170));
+  const weightKg = Math.max(15, Math.min(250, Number(profile.weightKg) || 70));
+  const isPregnant = Boolean(profile.isPregnant && sex === 'female' && age >= 14 && age <= 50);
+  const isBreastfeeding = Boolean(!isPregnant && profile.isBreastfeeding && sex === 'female' && age >= 14 && age <= 50);
+  const standardRequested: NutrientStandard = profile.nutrientStandard ?? 'icmr_nin';
+
+  const lifeStage = resolveLifeStage(age, sex, isPregnant, isBreastfeeding);
+
+  // Energy estimate: Mifflin-St Jeor + activity multiplier (maintenance reference).
+  // For pregnancy/lactation, add illustrative population allowances (+350 / +500 kcal)
+  // while reminding users to follow OB/GYN individualized energy guidance.
+  const bmr = calcBmrMifflin(weightKg, heightCm, age, sex);
+  const maintenance = Math.round(calcTdee(bmr, profile.activityLevel));
+  let calories = maintenance;
+  let caloriesNote = 'Maintenance estimate via Mifflin-St Jeor × activity factor.';
+
+  const specialNotes: string[] = [];
+  if (age < 18) {
+    caloriesNote = 'Children & teens require age-appropriate growth energy — estimate shown for reference only.';
+    specialNotes.push('For children and teenagers, nutrient references use age-specific pediatric/adolescent tables rather than adult values. Avoid unsupervised calorie restriction.');
+  }
+  if (isPregnant) {
+    calories = maintenance + 350;
+    caloriesNote = 'Illustrative pregnancy maintenance (+350 kcal/day average allowance over pre-pregnancy estimate). Needs vary by trimester.';
+    specialNotes.push('Pregnancy elevates needs for folate, iron, iodine, choline, and vitamin B12. Discuss prenatal supplementation and lab screening with your OB/GYN.');
+  } else if (isBreastfeeding) {
+    calories = maintenance + 500;
+    caloriesNote = 'Illustrative lactation maintenance (+500 kcal/day average allowance). Needs vary across exclusive vs partial breastfeeding.';
+    specialNotes.push('Breastfeeding raises requirements for vitamin A, vitamin C, vitamin B12, iodine, calcium (ICMR-NIN: 1,200 mg), and fluids.');
+  }
+  if (profile.dietaryPreference === 'vegan') {
+    specialNotes.push('Vegan diets lack natural active vitamin B12 unless fortified; also monitor iron (pair with vitamin C), zinc, calcium, iodine, and vitamin D.');
+  } else if (profile.dietaryPreference === 'vegetarian') {
+    specialNotes.push('Vegetarian diets should combine legumes/grains for complete protein, pair plant iron with vitamin C, and monitor vitamin B12 and vitamin D.');
+  }
+
+  // Protein (g/day) — age/life-stage weight-based reference + AMDR bounds
+  const proteinPerKgLow = isPregnant || isBreastfeeding ? 1.1 : age >= 65 ? 1.0 : 0.8;
+  const proteinPerKgHigh = isPregnant || isBreastfeeding ? 1.4 : age < 18 ? 1.2 : 1.5;
+  const proteinLow = Math.round(weightKg * proteinPerKgLow);
+  const proteinHigh = Math.round(Math.max(proteinLow + 10, weightKg * proteinPerKgHigh));
+  const proteinGrams = Math.round((calories * (profile.macroTargets.proteinPct / 100)) / 4);
+
+  // Carbs (AMDR 45–65% of energy)
+  const carbsLow = Math.round((calories * 0.45) / 4);
+  const carbsHigh = Math.round((calories * 0.65) / 4);
+  const carbsGrams = Math.round((calories * (profile.macroTargets.carbsPct / 100)) / 4);
+
+  // Total fat (WHO ≤30% guideline / NASEM AMDR 20–35%)
+  const fatLow = Math.round((calories * 0.20) / 9);
+  const fatHigh = Math.round((calories * 0.35) / 9);
+  const totalFatGrams = Math.round((calories * (profile.macroTargets.fatPct / 100)) / 9);
+
+  // Saturated fat (WHO <10% total energy upper limit)
+  const saturatedFatMaxGrams = Math.round((calories * 0.10) / 9);
+
+  // Dietary fibre (14 g per 1,000 kcal, IOM guideline)
+  const fiberGrams = Math.max(14, Math.round((calories / 1000) * 14));
+
+  // Water / Total fluid — reuse existing calcHydrationNeeds so there is ZERO duplicate logic
+  const hydration = calcHydrationNeeds({
+    age: Math.max(14, age),
+    sex,
+    heightCm,
+    weightKg,
+    activityLevel: profile.activityLevel,
+    exerciseMinutes: profile.activityLevel === 'sedentary' ? 0 : 30,
+    climate: 'moderate',
+    glassSizeMl: 250,
+  });
+
+  const resolved: ResolvedMicronutrient[] = NUTRIENT_REFERENCES.map((meta) => {
+    const icmrValue = standardRequested === 'icmr_nin' ? meta.icmrNin2020?.[lifeStage] : undefined;
+    if (icmrValue) {
+      return { meta, stageValue: icmrValue, usedFallbackToNasem: false };
+    }
+    return {
+      meta,
+      stageValue: meta.nasemDri[lifeStage],
+      usedFallbackToNasem: standardRequested === 'icmr_nin',
+    };
+  });
+
+  return {
+    lifeStage,
+    standardRequested,
+    macros: {
+      calories,
+      caloriesNote,
+      proteinGrams: Math.max(proteinLow, proteinGrams),
+      proteinRange: [proteinLow, proteinHigh],
+      carbsGrams,
+      carbsRange: [carbsLow, carbsHigh],
+      totalFatGrams,
+      totalFatRange: [fatLow, fatHigh],
+      saturatedFatMaxGrams,
+      fiberGrams,
+      waterDrinkingMl: Math.round(hydration.drinkingWaterLiters * 1000),
+      waterTotalMl: Math.round(hydration.totalFluidLiters * 1000),
+    },
+    vitamins: resolved.filter((r) => r.meta.group === 'vitamin'),
+    minerals: resolved.filter((r) => r.meta.group === 'mineral'),
+    allMicronutrients: resolved,
+    specialNotes,
+  };
+}
+
+export interface AggregatedMicronutrient {
+  consumed: number | null; // null explicitly means NO logged food had verified data ("Data unavailable")
+  trackedFoodCount: number;
+  missingFoodCount: number;
+}
+
+export function aggregateDailyMicronutrients(
+  dayEntries: DiaryEntry[],
+  allFoods: FoodItem[]
+): Record<MicronutrientKey, AggregatedMicronutrient> {
+  const foodMap = new Map<string, FoodItem>(allFoods.map((f) => [f.id, f]));
+  const result = {} as Record<MicronutrientKey, AggregatedMicronutrient>;
+
+  for (const meta of NUTRIENT_REFERENCES) {
+    let sum = 0;
+    let tracked = 0;
+    let missing = 0;
+    for (const entry of dayEntries) {
+      const food = foodMap.get(entry.foodId);
+      const perServing = food?.micronutrients?.[meta.key];
+      if (typeof perServing === 'number' && Number.isFinite(perServing)) {
+        sum += perServing * entry.servings;
+        tracked += 1;
+      } else {
+        missing += 1;
+      }
+    }
+    result[meta.key] = {
+      consumed: tracked > 0 ? round(sum, sum >= 10 ? 1 : 2) : null,
+      trackedFoodCount: tracked,
+      missingFoodCount: missing,
+    };
+  }
+
+  return result;
+}
+
+export function aggregateDailySaturatedFat(
+  dayEntries: DiaryEntry[],
+  allFoods: FoodItem[]
+): AggregatedMicronutrient {
+  const foodMap = new Map<string, FoodItem>(allFoods.map((f) => [f.id, f]));
+  let sum = 0;
+  let tracked = 0;
+  let missing = 0;
+  for (const entry of dayEntries) {
+    const food = foodMap.get(entry.foodId);
+    if (typeof food?.saturatedFat === 'number' && Number.isFinite(food.saturatedFat)) {
+      sum += food.saturatedFat * entry.servings;
+      tracked += 1;
+    } else {
+      missing += 1;
+    }
+  }
+  return {
+    consumed: tracked > 0 ? round(sum, 1) : null,
+    trackedFoodCount: tracked,
+    missingFoodCount: missing,
+  };
+}
+
+const INDIAN_CATEGORIES = new Set(['South Indian', 'North Indian']);
+
+export function getFoodRecommendations(
+  nutrientKey: MicronutrientKey,
+  allFoods: FoodItem[],
+  dietaryPreference: DietaryPreference = 'other',
+  limit = 4
+): Array<{ food: FoodItem; amount: number }> {
+  const candidates = allFoods.filter((f) => {
+    const val = f.micronutrients?.[nutrientKey];
+    if (typeof val !== 'number' || val <= 0) return false;
+    if (dietaryPreference === 'vegetarian' && !f.isVegetarian) return false;
+    if (dietaryPreference === 'vegan') {
+      if (!f.isVegetarian) return false;
+      if (f.category === 'Dairy' || f.category === 'Eggs') return false;
+      if (f.isVegan === false) return false;
+    }
+    return true;
+  });
+
+  // Sort by nutrient amount descending, giving a subtle priority tie-breaker to Indian foods when close
+  candidates.sort((a, b) => {
+    const av = a.micronutrients?.[nutrientKey] ?? 0;
+    const bv = b.micronutrients?.[nutrientKey] ?? 0;
+    if (Math.abs(bv - av) > 0.01 * Math.max(av, bv)) return bv - av;
+    const ai = INDIAN_CATEGORIES.has(a.category) ? 1 : 0;
+    const bi = INDIAN_CATEGORIES.has(b.category) ? 1 : 0;
+    return bi - ai;
+  });
+
+  return candidates.slice(0, limit).map((food) => ({
+    food,
+    amount: food.micronutrients?.[nutrientKey] ?? 0,
+  }));
+}

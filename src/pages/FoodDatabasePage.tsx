@@ -8,10 +8,12 @@ import { todayIso } from '../utils/storage';
 import { Breadcrumbs, Button, Card, Input, Modal, PageSeo, SafetyNotice, Select } from '../components/ui/Primitives';
 import type { FoodItem, MealCategory } from '../types';
 
-export function NutritionSubNav({ active }: { active: 'database' | 'diary' }) {
+export function NutritionSubNav({ active }: { active: 'database' | 'diary' | 'daily' | 'water' | 'macros' }) {
   const tabs = [
     { id: 'database', label: 'Food Database', to: '/food-calorie-calculator' },
     { id: 'diary', label: 'Food Diary', to: '/food-diary' },
+    { id: 'daily', label: 'Daily Nutrients', to: '/daily-nutrition' },
+    { id: 'water', label: 'Water Intake Calculator', to: '/water-intake-calculator' },
     { id: 'macros', label: 'Macro Calculator', to: '/macro-calculator' },
   ];
   return (

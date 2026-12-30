@@ -215,47 +215,8 @@ export function FiberCalculatorPage() {
   );
 }
 
-// 6. Water Intake Calculator
-export function WaterIntakePage() {
-  const { profile, updateProfile, showToast } = useApp();
-  const [weight, setWeight] = useState(String(round(profile.weightKg, 1)));
-  const [exerciseMin, setExerciseMin] = useState('30');
-  const [climate, setClimate] = useState<'temperate' | 'warm'>('temperate');
-
-  const liters = (Number(weight) || 70) * 0.033 + ((Number(exerciseMin) || 0) / 30) * 0.35 + (climate === 'warm' ? 0.4 : 0);
-
-  return (
-    <CalculatorShell
-      calculatorId="water-intake"
-      title="Water Intake Calculator"
-      subtitle="Estimate approximate daily fluid requirements adjusted for body weight, exercise, and climate."
-      seoDescription="Calculate daily water intake in liters, milliliters, ounces, and cups."
-      formulaTitle="Hydration Baseline Estimate"
-      formulaText="Base ≈ 33 ml/kg body weight + 0.35 L per 30 min exercise + warm-climate allowance"
-      explanation="Includes total fluids from drinking water, milk, soups, tea, and water-rich produce."
-      example="A 70 kg adult exercising 30 min in temperate weather starts around 2.7 L/day."
-      limitations="Individuals with heart failure, kidney disease, or fluid-restriction orders must follow their physician's fluid targets."
-      faqs={[{ q: 'Do coffee and tea count toward hydration?', a: 'Moderate caffeinated drinks still contribute net fluid for regular drinkers.' }]}
-      relatedIds={['fiber', 'exercise-calorie', 'calorie']}
-    >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="space-y-4">
-          <Input label="Body weight" type="number" step="0.5" value={weight} onChange={(e) => setWeight(e.target.value)} suffix="kg" />
-          <Input label="Daily exercise duration" type="number" value={exerciseMin} onChange={(e) => setExerciseMin(e.target.value)} suffix="min" />
-          <SegmentedToggle value={climate} onChange={setClimate} className="w-full grid grid-cols-2" options={[{ value: 'temperate', label: 'Mild climate' }, { value: 'warm', label: 'Warm / humid' }]} />
-          <Button className="w-full" onClick={() => { updateProfile({ waterLitersGoal: round(liters, 1) }); showToast(`Saved ${round(liters, 1)} L hydration goal.`); }}>Save Goal</Button>
-        </Card>
-        <Card className="flex flex-col justify-center space-y-2">
-          <p className="text-xs text-slate-500">Estimated Total Daily Fluids</p>
-          <p className="text-4xl font-bold font-mono tabular-nums text-sky-700 dark:text-sky-400">{round(liters, 2).toFixed(2)} L</p>
-          <p className="text-sm text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-            ≈ {Math.round(liters * 1000)} ml · {Math.round(liters * 33.814)} fl oz · {round(liters * 4.226, 1)} cups
-          </p>
-        </Card>
-      </div>
-    </CalculatorShell>
-  );
-}
+// 6. Water Intake Calculator (upgraded standalone module)
+export { WaterIntakePage } from '../WaterIntakeCalculatorPage';
 
 
 

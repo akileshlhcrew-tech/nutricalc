@@ -8,6 +8,7 @@ import { calcExerciseCalories, round } from '../utils/formulas';
 import { exportReportPdf, exportToCsv } from '../utils/exports';
 import { todayIso } from '../utils/storage';
 import { Breadcrumbs, Button, Card, EmptyState, Input, PageSeo, ProgressBar, SafetyNotice, SegmentedToggle, Select } from '../components/ui/Primitives';
+import { FitnessSubNav } from './ExerciseLibraryPage';
 
 export function FitnessPage() {
   const { profile, updateProfile, workouts, addWorkout, deleteWorkout, showToast } = useApp();
@@ -98,6 +99,7 @@ export function FitnessPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <PageSeo title="Fitness & Exercise Tracker" description="Log workouts across walking, running, cycling, swimming, yoga, strength, and sports using MET-based calorie expenditure estimates." />
       <Breadcrumbs items={[{ label: 'Fitness' }]} />
+      <FitnessSubNav active="tracker" />
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>

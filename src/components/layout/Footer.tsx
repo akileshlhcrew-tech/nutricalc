@@ -38,7 +38,10 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li><Link to="/food-calorie-calculator" className="hover:text-emerald-600 dark:hover:text-emerald-400">Food Database</Link></li>
               <li><Link to="/food-diary" className="hover:text-emerald-600 dark:hover:text-emerald-400">Food Diary</Link></li>
+              <li><Link to="/daily-nutrition" className="hover:text-emerald-600 dark:hover:text-emerald-400">Daily Nutrient Targets</Link></li>
+              <li><Link to="/water-intake-calculator" className="hover:text-emerald-600 dark:hover:text-emerald-400">Water Intake Calculator</Link></li>
               <li><Link to="/fitness" className="hover:text-emerald-600 dark:hover:text-emerald-400">Fitness Tracker</Link></li>
+              <li><Link to="/exercise-library" className="hover:text-emerald-600 dark:hover:text-emerald-400">Exercise Library</Link></li>
             </ul>
           </div>
 
@@ -46,6 +49,7 @@ export function Footer() {
             <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">Resources &amp; Contact</p>
             <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li><Link to="/health-knowledge-center" className="hover:text-emerald-600 dark:hover:text-emerald-400">Health Knowledge Center</Link></li>
+              <li><Link to="/scientific-references" className="hover:text-emerald-600 dark:hover:text-emerald-400">Scientific References</Link></li>
               <li><Link to="/health-disclaimer" className="hover:text-emerald-600 dark:hover:text-emerald-400">Health Disclaimer</Link></li>
               <li><Link to="/about" className="hover:text-emerald-600 dark:hover:text-emerald-400">About</Link></li>
               <li><Link to="/contact" className="hover:text-emerald-600 dark:hover:text-emerald-400">Contact</Link></li>

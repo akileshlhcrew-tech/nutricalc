@@ -4,8 +4,10 @@ import { ArrowRight, Clock, Search, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CALCULATORS } from '../../data/calculators';
 import { ARTICLES } from '../../data/articles';
+import { EXERCISE_LIBRARY } from '../../data/exerciseLibrary';
+import { SCIENTIFIC_REFERENCES } from '../../data/scientificReferences';
 
-type SearchTab = 'all' | 'calculators' | 'foods' | 'articles';
+type SearchTab = 'all' | 'calculators' | 'exercises' | 'foods' | 'articles' | 'references';
 
 export function GlobalSearchModal() {
   const { searchOpen, setSearchOpen, allFoods, searchHistory, addSearchHistory, clearSearchHistory } = useApp();
@@ -26,15 +28,34 @@ export function GlobalSearchModal() {
     const q = query.trim().toLowerCase();
     const match = (s: string) => s.toLowerCase().includes(q);
 
+    const dailyNutrientMatches =
+      (tab === 'all' || tab === 'calculators') &&
+      (!q ||
+        'daily nutrient requirements vitamins minerals rda dri icmr-nin folate iron b12 calcium'.includes(q) ||
+        match('Daily Nutrient Requirements'))
+        ? [
+            {
+              id: 'page_daily_nutrition',
+              title: 'Daily Nutrient Requirements & Summary',
+              subtitle: 'Nutrition · Personalized macros, 13 vitamins, 14 minerals, fibre & water',
+              kind: 'Nutrition',
+              to: '/daily-nutrition',
+            },
+          ]
+        : [];
+
     const calcMatches =
       tab === 'all' || tab === 'calculators'
-        ? CALCULATORS.filter((c) => !q || match(c.name) || match(c.category) || c.keywords.some(match)).slice(0, q ? 8 : 5).map((c) => ({
-            id: `calc_${c.id}`,
-            title: c.name,
-            subtitle: `${c.category} · ${c.description}`,
-            kind: 'Calculator',
-            to: c.path,
-          }))
+        ? [
+            ...dailyNutrientMatches,
+            ...CALCULATORS.filter((c) => !q || match(c.name) || match(c.category) || c.keywords.some(match)).slice(0, q ? 8 : 5).map((c) => ({
+              id: `calc_${c.id}`,
+              title: c.name,
+              subtitle: `${c.category} · ${c.description}`,
+              kind: 'Calculator',
+              to: c.path,
+            })),
+          ]
         : [];
 
     const foodMatches =
@@ -59,7 +80,33 @@ export function GlobalSearchModal() {
           }))
         : [];
 
-    return [...calcMatches, ...foodMatches, ...articleMatches];
+    const exerciseMatches =
+      tab === 'all' || tab === 'exercises'
+        ? EXERCISE_LIBRARY.filter((e) => !q || match(e.name) || match(e.category) || match(e.difficulty) || e.targetMuscles.some(match))
+            .slice(0, q ? 6 : 3)
+            .map((e) => ({
+              id: `ex_${e.slug}`,
+              title: e.name,
+              subtitle: `${e.category} · ${e.difficulty} · ~${e.metValue} MET`,
+              kind: 'Exercise',
+              to: `/exercise-library/${e.slug}`,
+            }))
+        : [];
+
+    const referenceMatches =
+      tab === 'all' || tab === 'references'
+        ? SCIENTIFIC_REFERENCES.filter((r) => !q || match(r.title) || match(r.category) || match(r.summary))
+            .slice(0, q ? 6 : 3)
+            .map((r) => ({
+              id: `ref_${r.slug}`,
+              title: r.title,
+              subtitle: `${r.category} · Scientific Reference`,
+              kind: 'Reference',
+              to: `/scientific-references/${r.slug}`,
+            }))
+        : [];
+
+    return [...calcMatches, ...exerciseMatches, ...foodMatches, ...articleMatches, ...referenceMatches];
   }, [query, tab, allFoods]);
 
   if (!searchOpen) return null;
@@ -120,8 +167,8 @@ export function GlobalSearchModal() {
         </div>
 
         <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-slate-100 dark:border-slate-800/70 bg-slate-50/60 dark:bg-slate-900/40">
-          <div className="flex items-center gap-1">
-            {(['all', 'calculators', 'foods', 'articles'] as SearchTab[]).map((t) => (
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {(['all', 'calculators', 'exercises', 'foods', 'articles', 'references'] as SearchTab[]).map((t) => (
               <button
                 key={t}
                 type="button"

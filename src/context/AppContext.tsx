@@ -32,6 +32,10 @@ const DEFAULT_PROFILE: UserProfile = {
   fitnessWeeklyMinutesGoal: 150,
   waterLitersGoal: 2.5,
   preferredFormula: 'mifflin',
+  dietaryPreference: 'vegetarian',
+  isPregnant: false,
+  isBreastfeeding: false,
+  nutrientStandard: 'icmr_nin',
 };
 
 const KEYS = {

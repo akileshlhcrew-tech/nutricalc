@@ -1,38 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://nutricalc.example/</loc><priority>1.0</priority></url>
-  <url><loc>https://nutricalc.example/calculators</loc><priority>0.95</priority></url>
-  <url><loc>https://nutricalc.example/calorie-calculator</loc><priority>0.95</priority></url>
-  <url><loc>https://nutricalc.example/bmi-calculator</loc><priority>0.9</priority></url>
-  <url><loc>https://nutricalc.example/bmr-calculator</loc><priority>0.9</priority></url>
-  <url><loc>https://nutricalc.example/tdee-calculator</loc><priority>0.9</priority></url>
-  <url><loc>https://nutricalc.example/ideal-weight-calculator</loc><priority>0.85</priority></url>
-  <url><loc>https://nutricalc.example/body-fat-calculator</loc><priority>0.85</priority></url>
+  <url><loc>https://nutricalc.example/calculators</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/calorie-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/bmi-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/bmr-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/tdee-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/ideal-weight-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/body-fat-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/lean-body-mass-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/waist-to-height-ratio-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/waist-to-hip-ratio-calculator</loc><priority>0.8</priority></url>
-  <url><loc>https://nutricalc.example/body-surface-area-calculator</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/weight-converter</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/height-converter</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/age-calculator</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/ffmi-calculator</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/resting-heart-rate</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/body-measurements</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/macro-calculator</loc><priority>0.9</priority></url>
-  <url><loc>https://nutricalc.example/protein-calculator</loc><priority>0.85</priority></url>
+  <url><loc>https://nutricalc.example/body-surface-area-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/weight-converter</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/height-converter</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/age-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/ffmi-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/resting-heart-rate</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/body-measurements</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/macro-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/protein-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/fiber-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/water-intake-calculator</loc><priority>0.8</priority></url>
-  <url><loc>https://nutricalc.example/food-energy-converter</loc><priority>0.75</priority></url>
+  <url><loc>https://nutricalc.example/food-energy-converter</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/exercise-calorie-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/meal-calorie-calculator</loc><priority>0.8</priority></url>
-  <url><loc>https://nutricalc.example/nutrition-label-calculator</loc><priority>0.75</priority></url>
-  <url><loc>https://nutricalc.example/serving-size-calculator</loc><priority>0.75</priority></url>
+  <url><loc>https://nutricalc.example/nutrition-label-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/serving-size-calculator</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/recipe-nutrition-calculator</loc><priority>0.8</priority></url>
-  <url><loc>https://nutricalc.example/food-calorie-calculator</loc><priority>0.9</priority></url>
-  <url><loc>https://nutricalc.example/food-diary</loc><priority>0.85</priority></url>
-  <url><loc>https://nutricalc.example/fitness</loc><priority>0.85</priority></url>
-  <url><loc>https://nutricalc.example/weight-loss-planner</loc><priority>0.85</priority></url>
-  <url><loc>https://nutricalc.example/health-knowledge-center</loc><priority>0.9</priority></url>
+  <url><loc>https://nutricalc.example/food-calorie-calculator</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/food-diary</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/daily-nutrition</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/fitness</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/weight-loss-planner</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/health-knowledge-center</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/health-knowledge-center/understanding-calories</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/health-knowledge-center/what-is-bmr</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/health-knowledge-center/what-is-tdee</loc><priority>0.8</priority></url>
@@ -57,7 +58,52 @@
   <url><loc>https://nutricalc.example/health-knowledge-center/understanding-weight-fluctuations</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/health-knowledge-center/sustainable-weight-goals</loc><priority>0.8</priority></url>
   <url><loc>https://nutricalc.example/health-knowledge-center/common-nutrition-myths</loc><priority>0.8</priority></url>
-  <url><loc>https://nutricalc.example/about</loc><priority>0.6</priority></url>
-  <url><loc>https://nutricalc.example/contact</loc><priority>0.6</priority></url>
-  <url><loc>https://nutricalc.example/health-disclaimer</loc><priority>0.5</priority></url>
+  <url><loc>https://nutricalc.example/about</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/contact</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/health-disclaimer</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/easy-casual-walk</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/brisk-fitness-walking</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/incline-power-walking</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/walk-jog-intervals</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/steady-aerobic-run</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/tempo-interval-run</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/stationary-bike-easy</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/moderate-outdoor-cycling</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/cycling-hill-intervals</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/relaxed-water-laps</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/steady-freestyle-swim</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/vigorous-swim-intervals</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/foundational-resistance-circuit</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/compound-full-body-strength</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/advanced-resistance-supersets</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/low-impact-step-march</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/elliptical-steady-cardio</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/jump-rope-intervals</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/gentle-restorative-yoga</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/hatha-balance-flow</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/dynamic-vinyasa-power-yoga</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/daily-desk-mobility</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/post-workout-static-stretch</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/dynamic-athletic-mobility</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/bodyweight-starter-circuit</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/full-body-home-conditioning</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/exercise-library/plyometric-hiit-home-circuit</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/mifflin-st-jeor-equation</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/revised-harris-benedict-equation</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/katch-mcardle-equation</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/tdee-activity-multipliers</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/bmi-who-classification</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/body-fat-estimation-methods</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/waist-to-height-ratio</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/established-hydration-guidelines</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/total-water-vs-drinking-water</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/exercise-environmental-hydration</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/met-methodology</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/estimated-calorie-expenditure</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/exercise-intensity-classifications</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/macronutrient-recommendations</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/protein-carbohydrate-fat-calculations</loc><priority>0.8</priority></url>
+  <url><loc>https://nutricalc.example/scientific-references/dietary-fiber-guidance</loc><priority>0.8</priority></url>
 </urlset>

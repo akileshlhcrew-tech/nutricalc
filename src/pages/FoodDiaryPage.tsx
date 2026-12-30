@@ -1,13 +1,25 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Copy, Download, Plus, Trash2 } from 'lucide-react';
 import { addDays, format, parseISO } from 'date-fns';
 import { useApp } from '../context/AppContext';
 import { calcMacrosFromCalories, round } from '../utils/formulas';
+import { aggregateDailyMicronutrients, calculateDailyNutrientRequirements } from '../utils/nutrientRequirements';
 import { exportReportPdf, exportToCsv } from '../utils/exports';
 import { todayIso } from '../utils/storage';
 import { Breadcrumbs, Button, Card, EmptyState, Input, Modal, PageSeo, ProgressBar, ProgressRing, Select } from '../components/ui/Primitives';
 import { NutritionSubNav } from './FoodDatabasePage';
-import type { MealCategory } from '../types';
+import type { MealCategory, MicronutrientKey } from '../types';
+
+const SNAPSHOT_KEYS: MicronutrientKey[] = [
+  'iron',
+  'calcium',
+  'vitamin_c',
+  'vitamin_b12',
+  'vitamin_d',
+  'vitamin_b9',
+  'sodium',
+];
 
 const MEALS: Array<{ id: MealCategory; label: string }> = [
   { id: 'breakfast', label: 'Breakfast' },
@@ -61,6 +73,12 @@ export function FoodDiaryPage() {
   );
 
   const remaining = Math.round(profile.dailyCalorieTarget - totals.calories);
+
+  const nutrientPlan = useMemo(() => calculateDailyNutrientRequirements(profile), [profile]);
+  const microAgg = useMemo(
+    () => aggregateDailyMicronutrients(dayEntries, allFoods),
+    [dayEntries, allFoods]
+  );
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,6 +199,54 @@ export function FoodDiaryPage() {
           <ProgressBar label="Carbohydrates" value={totals.carbs} max={macroTargets.carbsGrams} colorClass="bg-sky-600" />
           <ProgressBar label="Dietary Fat" value={totals.fat} max={macroTargets.fatGrams} colorClass="bg-amber-500" />
           <ProgressBar label="Fiber" value={totals.fiber} max={profile.macroTargets.fiberGrams} colorClass="bg-teal-600" />
+        </div>
+      </Card>
+
+      {/* Compact Daily Micronutrient Snapshot */}
+      <Card className="mb-8 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-[#0F172A] dark:text-white">Daily Micronutrient Snapshot</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Live totals from logged foods with verified composition data ({nutrientPlan.standardRequested === 'icmr_nin' ? 'ICMR-NIN 2020' : 'NASEM / NIH ODS DRI'}).
+            </p>
+          </div>
+          <Link to="/daily-nutrition" className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0">
+            View all 27 vitamins &amp; minerals →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          {SNAPSHOT_KEYS.map((key) => {
+            const item = nutrientPlan.allMicronutrients.find((n) => n.meta.key === key);
+            if (!item) return null;
+            const consumed = microAgg[key].consumed;
+            const target = item.stageValue.target;
+            const unit = item.meta.unit;
+            const pct = consumed !== null && target > 0 ? Math.round((consumed / target) * 100) : null;
+            const isOverLimit = item.meta.isLimitMetric && consumed !== null && consumed > target;
+            return (
+              <div
+                key={key}
+                className="rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-slate-800 p-2.5"
+              >
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 truncate">{item.meta.shortName}</p>
+                <p
+                  className={`mt-1 text-xs font-mono tabular-nums font-semibold ${
+                    consumed === null
+                      ? 'italic font-normal text-slate-400'
+                      : isOverLimit
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-900 dark:text-white'
+                  }`}
+                >
+                  {consumed === null ? 'Data unavailable' : `${round(consumed, consumed >= 10 ? 0 : 1)} ${unit}`}
+                </p>
+                <p className="mt-0.5 text-[10px] font-mono tabular-nums text-slate-500">
+                  {item.meta.isLimitMetric ? '<' : ''}{target} {unit} {pct !== null ? `· ${pct}%` : ''}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </Card>
 

@@ -410,3 +410,150 @@ export function calcExactAge(birthDateStr: string, refDateStr?: string): {
 
   return { years, months, days, totalDays, nextBirthdayDays };
 }
+
+// Personalized daily hydration estimate grounded in National Academies (IOM 2004/2005)
+// Adult Total Water AI (~80% beverages / ~20% food moisture) + conservative ACSM activity context.
+export type HydrationClimate = 'cold' | 'moderate' | 'hot';
+
+export interface HydrationInput {
+  age: number;
+  sex: Sex;
+  heightCm: number;
+  weightKg: number;
+  activityLevel: ActivityLevel;
+  exerciseMinutes: number;
+  climate: HydrationClimate;
+  glassSizeMl: number;
+}
+
+export interface HydrationScheduleSlot {
+  time: string;
+  label: string;
+  amountMl: number;
+}
+
+export interface HydrationResult {
+  baseBeverageLiters: number;
+  weightAdjustmentLiters: number;
+  activityAdjustmentLiters: number;
+  exerciseAdjustmentLiters: number;
+  climateAdjustmentLiters: number;
+  drinkingWaterLiters: number;
+  totalFluidLiters: number;
+  foodWaterLiters: number;
+  rangeLowLiters: number;
+  rangeHighLiters: number;
+  glassesApprox: number;
+  glassSizeMl: number;
+  wasCappedForSafety: boolean;
+  exerciseWasCapped: boolean;
+  ageNote: string | null;
+  schedule: HydrationScheduleSlot[];
+}
+
+export function calcHydrationNeeds(input: HydrationInput): HydrationResult {
+  const age = Math.max(14, Math.min(110, Number(input.age) || 30));
+  const weightKg = Math.max(30, Math.min(250, Number(input.weightKg) || 70));
+  const exerciseMinutes = Math.max(0, Math.min(360, Number(input.exerciseMinutes) || 0));
+  const glassSizeMl = Math.max(100, Math.min(1000, Math.round(Number(input.glassSizeMl) || 250)));
+
+  // NASEM/IOM Adequate Intake (~80% beverages from total AI):
+  // Male 19-50: 3.7 L total -> ~3.0 L beverages; Female 19-50: 2.7 L total -> ~2.2 L beverages
+  let baseBeverageLiters: number;
+  let ageNote: string | null = null;
+  if (age < 19) {
+    baseBeverageLiters = input.sex === 'male' ? 2.6 : 1.8;
+    ageNote = 'Ages 14–18 use adolescent NASEM/IOM reference values (3.3 L male / 2.3 L female total water AI). Pediatric fluid needs vary during growth.';
+  } else if (age >= 51) {
+    baseBeverageLiters = input.sex === 'male' ? 2.8 : 2.1;
+    ageNote = 'Thirst sensation often becomes less noticeable after age 50; sipping steadily across the day helps maintain hydration unless a clinician has set fluid limits.';
+  } else {
+    baseBeverageLiters = input.sex === 'male' ? 3.0 : 2.2;
+  }
+
+  // Gentle body-size adjustment anchored to reference adult weights (75 kg male / 65 kg female),
+  // capped to ±0.45 L so extreme body weights do not generate unrealistic targets.
+  const refWeightKg = input.sex === 'male' ? 75 : 65;
+  const rawWeightAdj = (weightKg - refWeightKg) * 0.015;
+  const weightAdjustmentLiters = round(Math.max(-0.45, Math.min(0.45, rawWeightAdj)), 2);
+
+  // Broad daily lifestyle movement offset relative to average NASEM/IOM baseline
+  // (separate from structured exercise minutes added below)
+  const activityAllowances: Record<ActivityLevel, number> = {
+    sedentary: -0.2,
+    light: 0,
+    moderate: 0.1,
+    very: 0.25,
+    extra: 0.4,
+  };
+  const activityAdjustmentLiters = activityAllowances[input.activityLevel] ?? 0;
+
+  // Conservative exercise sweat allowance (~0.25 L per 30 min), capped at +1.5 L in generic calculator
+  const rawExerciseAdj = (exerciseMinutes / 30) * 0.25;
+  const exerciseWasCapped = rawExerciseAdj > 1.5;
+  const exerciseAdjustmentLiters = round(Math.min(1.5, rawExerciseAdj), 2);
+
+  // Climate allowance (hot adds modest sweat compensation; cold subtracts modestly)
+  const climateAdjustmentLiters = input.climate === 'hot' ? 0.4 : input.climate === 'cold' ? -0.15 : 0;
+
+  const rawDrinking =
+    baseBeverageLiters +
+    weightAdjustmentLiters +
+    activityAdjustmentLiters +
+    exerciseAdjustmentLiters +
+    climateAdjustmentLiters;
+
+  // Safety floor (1.5 L) and ceiling (4.5 L drinking water) to avoid excessive intake guidance
+  const wasCappedForSafety = rawDrinking > 4.5;
+  const drinkingWaterLiters = round(Math.max(1.5, Math.min(4.5, rawDrinking)), 2);
+
+  // NASEM 80% beverages / 20% food moisture relationship
+  const totalFluidLiters = round(drinkingWaterLiters / 0.8, 2);
+  const foodWaterLiters = round(totalFluidLiters - drinkingWaterLiters, 2);
+
+  const rangeLowLiters = round(Math.max(1.4, drinkingWaterLiters * 0.9), 2);
+  const rangeHighLiters = round(Math.min(4.8, drinkingWaterLiters * 1.1), 2);
+  const glassesApprox = round((drinkingWaterLiters * 1000) / glassSizeMl, 1);
+
+  // Build proportional hydration schedule rounded cleanly to nearest 50 ml
+  const roundTo50 = (ml: number) => Math.max(100, Math.round(ml / 50) * 50);
+  const totalMl = drinkingWaterLiters * 1000;
+  const exerciseBonusMl = exerciseMinutes > 0 ? roundTo50(exerciseAdjustmentLiters * 1000) : 0;
+  const baseScheduleMl = Math.max(1200, totalMl - exerciseBonusMl);
+
+  const schedule: HydrationScheduleSlot[] = [
+    { time: '07:30', label: 'Morning after waking', amountMl: roundTo50(baseScheduleMl * 0.16) },
+    { time: '10:30', label: 'Mid-morning sip', amountMl: roundTo50(baseScheduleMl * 0.16) },
+    { time: '13:00', label: 'With lunch', amountMl: roundTo50(baseScheduleMl * 0.18) },
+    { time: '16:00', label: 'Afternoon refresh', amountMl: roundTo50(baseScheduleMl * 0.18) },
+  ];
+
+  if (exerciseMinutes > 0 && exerciseBonusMl > 0) {
+    schedule.push({ time: 'Workout', label: 'Before, during & after exercise', amountMl: exerciseBonusMl });
+  }
+
+  schedule.push(
+    { time: '19:30', label: 'With dinner', amountMl: roundTo50(baseScheduleMl * 0.18) },
+    { time: '21:00', label: 'Light evening sip (avoid waking overnight)', amountMl: roundTo50(baseScheduleMl * 0.14) }
+  );
+
+  return {
+    baseBeverageLiters,
+    weightAdjustmentLiters,
+    activityAdjustmentLiters,
+    exerciseAdjustmentLiters,
+    climateAdjustmentLiters,
+    drinkingWaterLiters,
+    totalFluidLiters,
+    foodWaterLiters,
+    rangeLowLiters,
+    rangeHighLiters,
+    glassesApprox,
+    glassSizeMl,
+    wasCappedForSafety,
+    exerciseWasCapped,
+    ageNote,
+    schedule,
+  };
+}
+

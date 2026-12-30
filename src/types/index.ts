@@ -5,6 +5,9 @@ export type BmrFormula = 'mifflin' | 'harris' | 'katch';
 export type CalorieGoal = 'loss_mild' | 'loss_moderate' | 'loss_aggressive' | 'maintain' | 'gain_mild' | 'gain_moderate';
 export type MealCategory = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 
+export type DietaryPreference = 'vegetarian' | 'non_vegetarian' | 'vegan' | 'other';
+export type NutrientStandard = 'icmr_nin' | 'nasem_dri';
+
 export interface UserProfile {
   name: string;
   age: number;
@@ -25,7 +28,44 @@ export interface UserProfile {
   fitnessWeeklyMinutesGoal: number;
   waterLitersGoal: number;
   preferredFormula: BmrFormula;
+  dietaryPreference?: DietaryPreference;
+  isPregnant?: boolean;
+  isBreastfeeding?: boolean;
+  nutrientStandard?: NutrientStandard;
 }
+
+export type VitaminKey =
+  | 'vitamin_a'
+  | 'vitamin_b1'
+  | 'vitamin_b2'
+  | 'vitamin_b3'
+  | 'vitamin_b5'
+  | 'vitamin_b6'
+  | 'vitamin_b7'
+  | 'vitamin_b9'
+  | 'vitamin_b12'
+  | 'vitamin_c'
+  | 'vitamin_d'
+  | 'vitamin_e'
+  | 'vitamin_k';
+
+export type MineralKey =
+  | 'calcium'
+  | 'iron'
+  | 'magnesium'
+  | 'zinc'
+  | 'potassium'
+  | 'sodium'
+  | 'phosphorus'
+  | 'iodine'
+  | 'selenium'
+  | 'copper'
+  | 'manganese'
+  | 'chromium'
+  | 'molybdenum'
+  | 'fluoride';
+
+export type MicronutrientKey = VitaminKey | MineralKey;
 
 export interface FoodItem {
   id: string;
@@ -51,9 +91,13 @@ export interface FoodItem {
   carbs: number;
   fat: number;
   fiber: number;
+  saturatedFat?: number;
   isVegetarian: boolean;
+  isVegan?: boolean;
   isCustom?: boolean;
   sourceNote: string;
+  // Strictly optional verified values per serving. Undefined means "Data unavailable".
+  micronutrients?: Partial<Record<MicronutrientKey, number>>;
 }
 
 export interface DiaryEntry {
@@ -176,3 +220,124 @@ export interface ToastMessage {
   type: 'success' | 'info' | 'warning' | 'error';
   message: string;
 }
+
+export type ExerciseLibraryCategory =
+  | 'Walking'
+  | 'Running'
+  | 'Cycling'
+  | 'Swimming'
+  | 'Strength Training'
+  | 'Cardio'
+  | 'Yoga'
+  | 'Stretching'
+  | 'Home Workouts';
+
+export type ExerciseDifficulty = 'Beginner' | 'Intermediate' | 'Advanced';
+
+export interface ExerciseLibraryItem {
+  slug: string;
+  name: string;
+  category: ExerciseLibraryCategory;
+  difficulty: ExerciseDifficulty;
+  durationRange: string;
+  defaultDurationMin: number;
+  intensityLabel: 'Light' | 'Moderate' | 'Vigorous';
+  metValue: number;
+  metLight: number;
+  metModerate: number;
+  metVigorous: number;
+  description: string;
+  benefits: string[];
+  targetMuscles: string[];
+  instructions: string[];
+  safetyPrecautions: string[];
+  equipment: string;
+}
+
+export interface WaterLogEntry {
+  id: string;
+  time: string; // HH:mm
+  amountMl: number;
+  label: string;
+}
+
+export type ReferenceCategory =
+  | 'Calorie & Metabolism'
+  | 'Body Measurements'
+  | 'Hydration'
+  | 'Exercise & Fitness'
+  | 'Nutrition';
+
+export interface ReferenceSource {
+  name: string;
+  organization: string;
+  url: string;
+  publicationDate: string;
+}
+
+export interface ReferenceVariable {
+  symbol: string;
+  meaning: string;
+  unit: string;
+}
+
+export interface ScientificReference {
+  slug: string;
+  title: string;
+  category: ReferenceCategory;
+  summary: string;
+  formulaTitle: string;
+  formula: string;
+  variables: ReferenceVariable[];
+  exampleSteps: string[];
+  exampleResult: string;
+  limitations: string;
+  sources: ReferenceSource[];
+  relatedCalculator?: { label: string; path: string };
+  relatedSlugs: string[];
+}
+
+export type LifeStageGroup =
+  | 'child_4_8'
+  | 'child_9_13'
+  | 'teen_14_18_m'
+  | 'teen_14_18_f'
+  | 'adult_19_50_m'
+  | 'adult_19_50_f'
+  | 'older_51_plus_m'
+  | 'older_51_plus_f'
+  | 'pregnancy'
+  | 'breastfeeding';
+
+export type NutrientRefType = 'RDA' | 'EAR' | 'AI' | 'Safe Intake' | 'CDRR';
+
+export interface NutrientStageValue {
+  target: number;
+  refType: NutrientRefType;
+  ear?: number;
+  ul?: number;
+  ulNote?: string;
+  sourceStandard: 'ICMR-NIN 2020' | 'NASEM / NIH ODS DRI' | 'WHO Guideline';
+}
+
+export interface NutrientMetadata {
+  key: MicronutrientKey;
+  name: string;
+  shortName: string;
+  group: 'vitamin' | 'mineral';
+  unit: 'mcg' | 'mg' | 'IU';
+  unitNote?: string;
+  functions: string;
+  deficiencyInfo: string;
+  pregnancyLactationNote?: string;
+  foodSourceExamples: string[];
+  sourceUrl: string;
+  sourceName: string;
+  publicationYear: string;
+  limitations: string;
+  isLimitMetric?: boolean; // e.g. sodium — staying below threshold is preferable
+  icmrNin2020?: Partial<Record<LifeStageGroup, NutrientStageValue>>;
+  nasemDri: Record<LifeStageGroup, NutrientStageValue>;
+}
+
+
