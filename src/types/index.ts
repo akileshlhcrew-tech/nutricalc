@@ -325,6 +325,10 @@ export interface NutrientStageValue {
   ulNote?: string;
   sourceStandard: 'ICMR-NIN 2020' | 'NASEM / NIH ODS DRI' | 'WHO Guideline';
   activityTierNote?: string;
+  ageCategory?: string;
+  sexCategory?: 'Male' | 'Female' | 'Both';
+  activityCategory?: string;
+  referenceBasis?: 'Age/sex reference' | 'Age/sex/activity reference' | 'Life-stage reference';
 }
 
 export interface NutrientMetadata {

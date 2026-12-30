@@ -51,18 +51,23 @@ function workTiers(
   male: [number, number, number],
   female: [number, number, number],
   refType: NutrientStageValue['refType'] = 'RDA',
-  opts?: { ul?: number; ulNote?: string }
+  opts?: {
+    ul?: number;
+    ulNote?: string;
+    maleEar?: [number | undefined, number | undefined, number | undefined];
+    femaleEar?: [number | undefined, number | undefined, number | undefined];
+  }
 ): { male: Record<IcmrWorkTier, NutrientStageValue>; female: Record<IcmrWorkTier, NutrientStageValue> } {
   return {
     male: {
-      sedentary: nin(male[0], refType, { ...opts, activityTierNote: 'Sedentary work tier' }),
-      moderate: nin(male[1], refType, { ...opts, activityTierNote: 'Moderate work tier' }),
-      heavy: nin(male[2], refType, { ...opts, activityTierNote: 'Heavy work tier' }),
+      sedentary: nin(male[0], refType, { ul: opts?.ul, ulNote: opts?.ulNote, ear: opts?.maleEar?.[0], activityTierNote: 'Sedentary work tier' }),
+      moderate: nin(male[1], refType, { ul: opts?.ul, ulNote: opts?.ulNote, ear: opts?.maleEar?.[1], activityTierNote: 'Moderate work tier' }),
+      heavy: nin(male[2], refType, { ul: opts?.ul, ulNote: opts?.ulNote, ear: opts?.maleEar?.[2], activityTierNote: 'Heavy work tier' }),
     },
     female: {
-      sedentary: nin(female[0], refType, { ...opts, activityTierNote: 'Sedentary work tier' }),
-      moderate: nin(female[1], refType, { ...opts, activityTierNote: 'Moderate work tier' }),
-      heavy: nin(female[2], refType, { ...opts, activityTierNote: 'Heavy work tier' }),
+      sedentary: nin(female[0], refType, { ul: opts?.ul, ulNote: opts?.ulNote, ear: opts?.femaleEar?.[0], activityTierNote: 'Sedentary work tier' }),
+      moderate: nin(female[1], refType, { ul: opts?.ul, ulNote: opts?.ulNote, ear: opts?.femaleEar?.[1], activityTierNote: 'Moderate work tier' }),
+      heavy: nin(female[2], refType, { ul: opts?.ul, ulNote: opts?.ulNote, ear: opts?.femaleEar?.[2], activityTierNote: 'Heavy work tier' }),
     },
   };
 }
@@ -122,8 +127,8 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       teen_14_18_m: nin(1000, 'RDA', { ul: 2800 }),
       teen_14_18_f: nin(860, 'RDA', { ul: 2800 }),
       ...adultAll(
-        nin(1000, 'RDA', { ul: 3000, ulNote: 'Preformed retinol UL' }),
-        nin(840, 'RDA', { ul: 3000, ulNote: 'Preformed retinol UL' })
+        nin(1000, 'RDA', { ear: 460, ul: 3000, ulNote: 'Preformed retinol UL' }),
+        nin(840, 'RDA', { ear: 390, ul: 3000, ulNote: 'Preformed retinol UL' })
       ),
       pregnancy: nin(900, 'RDA', { ul: 3000, ulNote: 'Preformed retinol UL — avoid excess supplements' }),
       breastfeeding: nin(950, 'RDA', { ul: 3000 }),
@@ -163,7 +168,10 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       pregnancy: nin(2.0, 'RDA'),
       breastfeeding: nin(2.1, 'RDA'),
     },
-    icmrNin2020ByWorkTier: workTiers([1.4, 1.8, 2.3], [1.4, 1.7, 2.2]),
+    icmrNin2020ByWorkTier: workTiers([1.4, 1.8, 2.3], [1.4, 1.7, 2.2], 'RDA', {
+      maleEar: [1.2, 1.5, 1.9],
+      femaleEar: [1.1, 1.4, 1.8],
+    }),
     nasemDri: {
       child_4_8: dri(0.6, 'RDA'),
       child_9_13: dri(0.9, 'RDA'),
@@ -196,7 +204,10 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       pregnancy: nin(2.7, 'RDA'),
       breastfeeding: nin(3.0, 'RDA'),
     },
-    icmrNin2020ByWorkTier: workTiers([2.0, 2.5, 3.2], [1.9, 2.4, 3.1]),
+    icmrNin2020ByWorkTier: workTiers([2.0, 2.5, 3.2], [1.9, 2.4, 3.1], 'RDA', {
+      maleEar: [1.6, 2.1, 2.7],
+      femaleEar: [1.6, 2.0, 2.6],
+    }),
     nasemDri: {
       child_4_8: dri(0.6, 'RDA'),
       child_9_13: dri(0.9, 'RDA'),
@@ -236,6 +247,8 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
     icmrNin2020ByWorkTier: workTiers([14, 18, 23], [11, 14, 18], 'RDA', {
       ul: 35,
       ulNote: 'Supplemental niacin only',
+      maleEar: [12, 15, 19],
+      femaleEar: [9, 12, 15],
     }),
     nasemDri: {
       child_4_8: dri(8, 'RDA', { ul: 15 }),
@@ -295,7 +308,11 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       pregnancy: nin(2.3, 'RDA', { ul: 100 }),
       breastfeeding: nin(2.2, 'RDA', { ul: 100 }),
     },
-    icmrNin2020ByWorkTier: workTiers([1.9, 2.4, 3.1], [1.9, 1.9, 2.4], 'RDA', { ul: 100 }),
+    icmrNin2020ByWorkTier: workTiers([1.9, 2.4, 3.1], [1.9, 1.9, 2.4], 'RDA', {
+      ul: 100,
+      maleEar: [1.6, 2.1, 2.7],
+      femaleEar: [1.6, 1.6, undefined],
+    }),
     nasemDri: {
       child_4_8: dri(0.6, 'RDA', { ul: 40 }),
       child_9_13: dri(1.0, 'RDA', { ul: 60 }),
@@ -356,10 +373,10 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(220, 'RDA', { ul: 600 }),
       teen_14_18_m: nin(340, 'RDA', { ul: 800 }),
       teen_14_18_f: nin(270, 'RDA', { ul: 800 }),
-      adult_19_30_m: nin(300, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
-      adult_19_30_f: nin(220, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
-      adult_31_50_m: nin(300, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
-      adult_31_50_f: nin(220, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
+      adult_19_30_m: nin(300, 'RDA', { ear: 250, ul: 1000, ulNote: 'Synthetic folic acid only' }),
+      adult_19_30_f: nin(220, 'RDA', { ear: 180, ul: 1000, ulNote: 'Synthetic folic acid only' }),
+      adult_31_50_m: nin(300, 'RDA', { ear: 250, ul: 1000, ulNote: 'Synthetic folic acid only' }),
+      adult_31_50_f: nin(220, 'RDA', { ear: 180, ul: 1000, ulNote: 'Synthetic folic acid only' }),
       older_51_70_m: nin(300, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
       older_51_70_f: nin(200, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
       older_71_plus_m: nin(300, 'RDA', { ul: 1000, ulNote: 'Synthetic folic acid only' }),
@@ -399,7 +416,7 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(2.2, 'RDA'),
       teen_14_18_m: nin(2.2, 'RDA'),
       teen_14_18_f: nin(2.2, 'RDA'),
-      ...adultAll(nin(2.2, 'RDA'), nin(2.2, 'RDA')),
+      ...adultAll(nin(2.2, 'RDA', { ear: 2.0 }), nin(2.2, 'RDA', { ear: 2.0 })),
       pregnancy: nin(2.5, 'RDA'),
       breastfeeding: nin(3.2, 'RDA'),
     },
@@ -431,7 +448,7 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(55, 'RDA', { ul: 1200 }),
       teen_14_18_m: nin(85, 'RDA', { ul: 1800 }),
       teen_14_18_f: nin(70, 'RDA', { ul: 1800 }),
-      ...adultAll(nin(80, 'RDA', { ul: 2000 }), nin(65, 'RDA', { ul: 2000 })),
+      ...adultAll(nin(80, 'RDA', { ear: 65, ul: 2000 }), nin(65, 'RDA', { ear: 55, ul: 2000 })),
       pregnancy: nin(80, 'RDA', { ul: 2000 }),
       breastfeeding: nin(115, 'RDA', { ul: 2000 }),
     },
@@ -465,7 +482,7 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(600, 'RDA', { ul: 4000 }),
       teen_14_18_m: nin(600, 'RDA', { ul: 4000 }),
       teen_14_18_f: nin(600, 'RDA', { ul: 4000 }),
-      ...adultAll(nin(600, 'RDA', { ul: 4000 }), nin(600, 'RDA', { ul: 4000 })),
+      ...adultAll(nin(600, 'RDA', { ear: 400, ul: 4000 }), nin(600, 'RDA', { ear: 400, ul: 4000 })),
       pregnancy: nin(600, 'RDA', { ul: 4000 }),
       breastfeeding: nin(600, 'RDA', { ul: 4000 }),
     },
@@ -564,14 +581,14 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(850, 'RDA', { ul: 3000 }),
       teen_14_18_m: nin(1050, 'RDA', { ul: 3000 }),
       teen_14_18_f: nin(1050, 'RDA', { ul: 3000 }),
-      adult_19_30_m: nin(1000, 'RDA', { ul: 2500 }),
-      adult_19_30_f: nin(1000, 'RDA', { ul: 2500 }),
-      adult_31_50_m: nin(1000, 'RDA', { ul: 2500 }),
-      adult_31_50_f: nin(1000, 'RDA', { ul: 2500 }),
-      older_51_70_m: nin(1000, 'RDA', { ul: 2000 }),
-      older_51_70_f: nin(1000, 'RDA', { ul: 2000 }),
-      older_71_plus_m: nin(1000, 'RDA', { ul: 2000 }),
-      older_71_plus_f: nin(1000, 'RDA', { ul: 2000 }),
+      adult_19_30_m: nin(1000, 'RDA', { ear: 800, ul: 2500 }),
+      adult_19_30_f: nin(1000, 'RDA', { ear: 800, ul: 2500 }),
+      adult_31_50_m: nin(1000, 'RDA', { ear: 800, ul: 2500 }),
+      adult_31_50_f: nin(1000, 'RDA', { ear: 800, ul: 2500 }),
+      older_51_70_m: nin(1000, 'RDA', { ear: 800, ul: 2000 }),
+      older_51_70_f: nin(1000, 'RDA', { ear: 800, ul: 2000 }),
+      older_71_plus_m: nin(1000, 'RDA', { ear: 800, ul: 2000 }),
+      older_71_plus_f: nin(1000, 'RDA', { ear: 800, ul: 2000 }),
       pregnancy: nin(1000, 'RDA', { ul: 2500 }),
       breastfeeding: nin(1200, 'RDA', { ul: 2500 }),
     },
@@ -611,10 +628,10 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(16, 'RDA', { ul: 40 }),
       teen_14_18_m: nin(26, 'RDA', { ul: 45 }),
       teen_14_18_f: nin(32, 'RDA', { ul: 45 }),
-      adult_19_30_m: nin(19, 'RDA', { ul: 45 }),
-      adult_19_30_f: nin(29, 'RDA', { ul: 45 }),
-      adult_31_50_m: nin(19, 'RDA', { ul: 45 }),
-      adult_31_50_f: nin(29, 'RDA', { ul: 45 }),
+      adult_19_30_m: nin(19, 'RDA', { ear: 11, ul: 45 }),
+      adult_19_30_f: nin(29, 'RDA', { ear: 15, ul: 45 }),
+      adult_31_50_m: nin(19, 'RDA', { ear: 11, ul: 45 }),
+      adult_31_50_f: nin(29, 'RDA', { ear: 15, ul: 45 }),
       older_51_70_m: nin(19, 'RDA', { ul: 45 }),
       older_51_70_f: nin(19, 'RDA', { ul: 45 }),
       older_71_plus_m: nin(19, 'RDA', { ul: 45 }),
@@ -658,8 +675,8 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       teen_14_18_m: nin(305, 'RDA', { ul: 350, ulNote: 'Supplements only' }),
       teen_14_18_f: nin(270, 'RDA', { ul: 350, ulNote: 'Supplements only' }),
       ...adultAll(
-        nin(440, 'RDA', { ul: 350, ulNote: 'Supplemental magnesium UL only' }),
-        nin(370, 'RDA', { ul: 350, ulNote: 'Supplemental magnesium UL only' })
+        nin(440, 'RDA', { ear: 370, ul: 350, ulNote: 'Supplemental magnesium UL only' }),
+        nin(370, 'RDA', { ear: 310, ul: 350, ulNote: 'Supplemental magnesium UL only' })
       ),
       pregnancy: nin(440, 'RDA', { ul: 350, ulNote: 'Supplemental magnesium UL only' }),
       breastfeeding: nin(400, 'RDA', { ul: 350, ulNote: 'Supplemental magnesium UL only' }),
@@ -699,7 +716,7 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(8.5, 'RDA', { ul: 23 }),
       teen_14_18_m: nin(17.6, 'RDA', { ul: 34 }),
       teen_14_18_f: nin(14.2, 'RDA', { ul: 34 }),
-      ...adultAll(nin(17, 'RDA', { ul: 40 }), nin(13, 'RDA', { ul: 40 })),
+      ...adultAll(nin(17, 'RDA', { ear: 14, ul: 40 }), nin(13, 'RDA', { ear: 11, ul: 40 })),
       pregnancy: nin(14.5, 'RDA', { ul: 40 }),
       breastfeeding: nin(14.0, 'RDA', { ul: 40 }),
     },
@@ -829,7 +846,7 @@ export const NUTRIENT_REFERENCES: NutrientMetadata[] = [
       child_9_13: nin(140, 'RDA', { ul: 600 }),
       teen_14_18_m: nin(150, 'RDA', { ul: 900 }),
       teen_14_18_f: nin(150, 'RDA', { ul: 900 }),
-      ...adultAll(nin(150, 'RDA', { ul: 1100 }), nin(150, 'RDA', { ul: 1100 })),
+      ...adultAll(nin(150, 'RDA', { ear: 95, ul: 1100 }), nin(150, 'RDA', { ear: 95, ul: 1100 })),
       pregnancy: nin(250, 'RDA', { ul: 1100 }),
       breastfeeding: nin(280, 'RDA', { ul: 1100 }),
     },

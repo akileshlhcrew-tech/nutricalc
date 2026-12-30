@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -36,7 +36,7 @@ import {
 } from '../components/ui/Primitives';
 import { SITE_IMAGES } from '../utils/images';
 import { NutritionSubNav } from './FoodDatabasePage';
-import type { ActivityLevel, DietaryPreference, NutrientStandard, Sex, WaterLogEntry } from '../types';
+import type { NutrientStandard, Sex, WaterLogEntry } from '../types';
 
 type StatusFilter = 'all' | 'below' | 'meeting' | 'above';
 type NutrientStatus = 'unavailable' | 'below' | 'meeting' | 'above';
@@ -100,6 +100,23 @@ export function DailyNutritionPage() {
   const ftIn = cmToFtIn(profile.heightCm);
   const weightLbs = round(kgToLbs(profile.weightKg), 1);
 
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [ageInput, setAgeInput] = useState(String(profile.age));
+  const [heightCmInput, setHeightCmInput] = useState(String(Math.round(profile.heightCm)));
+  const [heightFtInput, setHeightFtInput] = useState(String(ftIn.feet));
+  const [heightInInput, setHeightInInput] = useState(String(ftIn.inches));
+  const [weightKgInput, setWeightKgInput] = useState(String(round(profile.weightKg, 1)));
+  const [weightLbsInput, setWeightLbsInput] = useState(String(weightLbs));
+
+  useEffect(() => {
+    if (focusedField !== 'age') setAgeInput(String(profile.age));
+    if (focusedField !== 'heightCm') setHeightCmInput(String(Math.round(profile.heightCm)));
+    if (focusedField !== 'heightFt') setHeightFtInput(String(ftIn.feet));
+    if (focusedField !== 'heightIn') setHeightInInput(String(ftIn.inches));
+    if (focusedField !== 'weightKg') setWeightKgInput(String(round(profile.weightKg, 1)));
+    if (focusedField !== 'weightLbs') setWeightLbsInput(String(weightLbs));
+  }, [profile.age, profile.heightCm, profile.weightKg, profile.unitSystem, focusedField, ftIn.feet, ftIn.inches, weightLbs]);
+
   const plan = useMemo(() => calculateDailyNutrientRequirements(profile), [profile]);
   const dayEntries = useMemo(() => diaryEntries.filter((e) => e.date === date), [diaryEntries, date]);
 
@@ -133,7 +150,6 @@ export function DailyNutritionPage() {
     return readTodayWaterMl();
   }, [date]);
 
-  const dietPref: DietaryPreference = profile.dietaryPreference ?? 'vegetarian';
   const showPregnancyControls = profile.sex === 'female' && profile.age >= 14 && profile.age <= 50;
 
   const filterList = (items: ResolvedMicronutrient[]) => {
@@ -193,8 +209,13 @@ export function DailyNutritionPage() {
         Group: item.meta.group === 'vitamin' ? 'Vitamin' : 'Mineral',
         Nutrient: item.meta.name,
         LifeStage: LIFE_STAGE_LABELS[plan.lifeStage],
+        AgeCategory: sv?.ageCategory ?? LIFE_STAGE_LABELS[plan.lifeStage],
+        SexCategory: sv?.sexCategory ?? (profile.sex === 'male' ? 'Male' : 'Female'),
+        ActivityCategory: sv?.activityCategory ?? 'Not applicable',
+        ReferenceBasis: sv?.referenceBasis ?? 'Data unavailable',
         Standard: sv?.sourceStandard ?? standardLabel,
         ReferenceType: sv?.refType ?? 'Data unavailable',
+        EAR: sv?.ear ?? 'Not published',
         DailyTarget: target ?? 'Data unavailable',
         Unit: item.meta.unit,
         UpperLimit: sv ? (sv.ul ?? 'Not established') : 'Data unavailable',
@@ -224,7 +245,12 @@ export function DailyNutritionPage() {
     const overUl = consumed !== null && ul !== undefined && consumed > ul;
     const overDietaryUl = overUl && !supplementUlOnly;
     const isExpanded = expandedKey === item.meta.key;
-    const recs = getFoodRecommendations(item.meta.key, allFoods, dietPref, 4);
+    const recs = getFoodRecommendations(
+      item.meta.key,
+      allFoods,
+      profile.dietaryPreference ?? 'other',
+      4
+    );
 
     let barColor = 'bg-slate-300 dark:bg-slate-700';
     if (status === 'meeting') barColor = 'bg-emerald-600';
@@ -387,6 +413,13 @@ export function DailyNutritionPage() {
 
         {isExpanded && (
           <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300 pt-1">
+            {sv && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <strong>Reference basis:</strong> {sv.referenceBasis ?? 'Age/sex reference'} · {sv.ageCategory ?? LIFE_STAGE_LABELS[plan.lifeStage]} · Sex: {sv.sexCategory ?? (profile.sex === 'male' ? 'Male' : 'Female')}
+                {sv.activityCategory ? ` · ${sv.activityCategory}` : ''}
+                {sv.ear !== undefined ? ` · EAR: ${formatNum(sv.ear, unit)} ${unit}` : ''}. Height and weight do not independently scale this reference value.
+              </p>
+            )}
             {item.meta.unitNote && (
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 <strong>Unit note:</strong> {item.meta.unitNote}
@@ -408,7 +441,7 @@ export function DailyNutritionPage() {
             )}
             <div>
               <p className="font-semibold text-slate-900 dark:text-white mb-1">
-                Top food sources in database ({dietPref === 'non_vegetarian' ? 'All foods' : dietPref === 'vegan' ? 'Vegan' : dietPref === 'vegetarian' ? 'Vegetarian' : 'All'})
+                Top food sources in database
               </p>
               {recs.length > 0 ? (
                 <ul className="space-y-1">
@@ -423,7 +456,7 @@ export function DailyNutritionPage() {
                 </ul>
               ) : (
                 <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
-                  No verified numeric entries match your dietary filter yet. Common examples: {item.meta.foodSourceExamples.join(', ')}.
+                  No verified numeric entries in the database yet. Common examples: {item.meta.foodSourceExamples.join(', ')}.
                 </p>
               )}
             </div>
@@ -521,15 +554,38 @@ export function DailyNutritionPage() {
               type="number"
               min={4}
               max={110}
-              value={profile.age}
+              placeholder="e.g. 25"
+              value={ageInput}
+              onFocus={() => setFocusedField('age')}
               onChange={(e) => {
-                const nextAge = Math.max(4, Math.min(110, Number(e.target.value) || 4));
+                const raw = e.target.value;
+                setAgeInput(raw);
+                if (raw.trim() === '') return;
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= 4 && parsed <= 110) {
+                  const nextAge = Math.round(parsed);
+                  const canPreg = profile.sex === 'female' && nextAge >= 14 && nextAge <= 50;
+                  updateProfile({
+                    age: nextAge,
+                    isPregnant: canPreg ? profile.isPregnant : false,
+                    isBreastfeeding: canPreg ? profile.isBreastfeeding : false,
+                  });
+                }
+              }}
+              onBlur={() => {
+                setFocusedField(null);
+                const parsed = Number(ageInput);
+                const nextAge =
+                  ageInput.trim() !== '' && Number.isFinite(parsed)
+                    ? Math.max(4, Math.min(110, Math.round(parsed)))
+                    : profile.age;
                 const canPreg = profile.sex === 'female' && nextAge >= 14 && nextAge <= 50;
                 updateProfile({
                   age: nextAge,
                   isPregnant: canPreg ? profile.isPregnant : false,
                   isBreastfeeding: canPreg ? profile.isBreastfeeding : false,
                 });
+                setAgeInput(String(nextAge));
               }}
             />
 
@@ -556,20 +612,62 @@ export function DailyNutritionPage() {
                   type="number"
                   min={3}
                   max={8}
-                  value={ftIn.feet}
-                  onChange={(e) =>
-                    updateProfile({ heightCm: round(ftInToCm(Number(e.target.value) || 5, ftIn.inches), 1) })
-                  }
+                  placeholder="5"
+                  value={heightFtInput}
+                  onFocus={() => setFocusedField('heightFt')}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setHeightFtInput(raw);
+                    if (raw.trim() === '') return;
+                    const parsedFt = Number(raw);
+                    const inches = Number(heightInInput);
+                    if (Number.isFinite(parsedFt) && parsedFt >= 3 && parsedFt <= 8) {
+                      const safeIn = Number.isFinite(inches) ? Math.max(0, Math.min(11, inches)) : ftIn.inches;
+                      updateProfile({ heightCm: Math.max(90, Math.min(240, round(ftInToCm(parsedFt, safeIn), 1))) });
+                    }
+                  }}
+                  onBlur={() => {
+                    setFocusedField(null);
+                    const parsedFt = Number(heightFtInput);
+                    const safeFt =
+                      heightFtInput.trim() !== '' && Number.isFinite(parsedFt)
+                        ? Math.max(3, Math.min(8, Math.round(parsedFt)))
+                        : ftIn.feet;
+                    const nextCm = Math.max(90, Math.min(240, round(ftInToCm(safeFt, ftIn.inches), 1)));
+                    updateProfile({ heightCm: nextCm });
+                    setHeightFtInput(String(cmToFtIn(nextCm).feet));
+                  }}
                 />
                 <Input
                   label="(in)"
                   type="number"
                   min={0}
                   max={11}
-                  value={ftIn.inches}
-                  onChange={(e) =>
-                    updateProfile({ heightCm: round(ftInToCm(ftIn.feet, Number(e.target.value) || 0), 1) })
-                  }
+                  placeholder="7"
+                  value={heightInInput}
+                  onFocus={() => setFocusedField('heightIn')}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setHeightInInput(raw);
+                    if (raw.trim() === '') return;
+                    const parsedIn = Number(raw);
+                    const feet = Number(heightFtInput);
+                    if (Number.isFinite(parsedIn) && parsedIn >= 0 && parsedIn <= 11) {
+                      const safeFt = Number.isFinite(feet) ? Math.max(3, Math.min(8, feet)) : ftIn.feet;
+                      updateProfile({ heightCm: Math.max(90, Math.min(240, round(ftInToCm(safeFt, parsedIn), 1))) });
+                    }
+                  }}
+                  onBlur={() => {
+                    setFocusedField(null);
+                    const parsedIn = Number(heightInInput);
+                    const safeIn =
+                      heightInInput.trim() !== '' && Number.isFinite(parsedIn)
+                        ? Math.max(0, Math.min(11, Math.round(parsedIn)))
+                        : ftIn.inches;
+                    const nextCm = Math.max(90, Math.min(240, round(ftInToCm(ftIn.feet, safeIn), 1)));
+                    updateProfile({ heightCm: nextCm });
+                    setHeightInInput(String(cmToFtIn(nextCm).inches));
+                  }}
                 />
               </div>
             ) : (
@@ -579,8 +677,28 @@ export function DailyNutritionPage() {
                 type="number"
                 min={90}
                 max={240}
-                value={Math.round(profile.heightCm)}
-                onChange={(e) => updateProfile({ heightCm: Math.max(90, Math.min(240, Number(e.target.value) || 170)) })}
+                placeholder="e.g. 170"
+                value={heightCmInput}
+                onFocus={() => setFocusedField('heightCm')}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setHeightCmInput(raw);
+                  if (raw.trim() === '') return;
+                  const parsed = Number(raw);
+                  if (Number.isFinite(parsed) && parsed >= 90 && parsed <= 240) {
+                    updateProfile({ heightCm: round(parsed, 1) });
+                  }
+                }}
+                onBlur={() => {
+                  setFocusedField(null);
+                  const parsed = Number(heightCmInput);
+                  const nextCm =
+                    heightCmInput.trim() !== '' && Number.isFinite(parsed)
+                      ? Math.max(90, Math.min(240, round(parsed, 1)))
+                      : profile.heightCm;
+                  updateProfile({ heightCm: nextCm });
+                  setHeightCmInput(String(Math.round(nextCm)));
+                }}
               />
             )}
 
@@ -592,8 +710,29 @@ export function DailyNutritionPage() {
                 min={35}
                 max={550}
                 step="0.5"
-                value={weightLbs}
-                onChange={(e) => updateProfile({ weightKg: round(lbsToKg(Number(e.target.value) || 150), 1) })}
+                placeholder="e.g. 150"
+                value={weightLbsInput}
+                onFocus={() => setFocusedField('weightLbs')}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setWeightLbsInput(raw);
+                  if (raw.trim() === '') return;
+                  const parsed = Number(raw);
+                  if (Number.isFinite(parsed) && parsed >= 35 && parsed <= 550) {
+                    updateProfile({ weightKg: round(lbsToKg(parsed), 1) });
+                  }
+                }}
+                onBlur={() => {
+                  setFocusedField(null);
+                  const parsed = Number(weightLbsInput);
+                  const nextLbs =
+                    weightLbsInput.trim() !== '' && Number.isFinite(parsed)
+                      ? Math.max(35, Math.min(550, round(parsed, 1)))
+                      : weightLbs;
+                  const nextKg = Math.max(15, Math.min(250, round(lbsToKg(nextLbs), 1)));
+                  updateProfile({ weightKg: nextKg });
+                  setWeightLbsInput(String(round(kgToLbs(nextKg), 1)));
+                }}
               />
             ) : (
               <Input
@@ -603,35 +742,32 @@ export function DailyNutritionPage() {
                 min={15}
                 max={250}
                 step="0.5"
-                value={round(profile.weightKg, 1)}
-                onChange={(e) => updateProfile({ weightKg: Math.max(15, Math.min(250, Number(e.target.value) || 70)) })}
+                placeholder="e.g. 70"
+                value={weightKgInput}
+                onFocus={() => setFocusedField('weightKg')}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setWeightKgInput(raw);
+                  if (raw.trim() === '') return;
+                  const parsed = Number(raw);
+                  if (Number.isFinite(parsed) && parsed >= 15 && parsed <= 250) {
+                    updateProfile({ weightKg: round(parsed, 1) });
+                  }
+                }}
+                onBlur={() => {
+                  setFocusedField(null);
+                  const parsed = Number(weightKgInput);
+                  const nextKg =
+                    weightKgInput.trim() !== '' && Number.isFinite(parsed)
+                      ? Math.max(15, Math.min(250, round(parsed, 1)))
+                      : profile.weightKg;
+                  updateProfile({ weightKg: nextKg });
+                  setWeightKgInput(String(round(nextKg, 1)));
+                }}
               />
             )}
 
-            <Select
-              label="Activity level"
-              value={profile.activityLevel}
-              onChange={(e) => updateProfile({ activityLevel: e.target.value as ActivityLevel })}
-            >
-              <option value="sedentary">Sedentary (desk job, minimal exercise)</option>
-              <option value="light">Lightly active (1–3 days/week)</option>
-              <option value="moderate">Moderately active (3–5 days/week)</option>
-              <option value="very">Very active (6–7 days/week)</option>
-              <option value="extra">Extra active (physical job / athlete)</option>
-            </Select>
-
-            <Select
-              label="Dietary preference"
-              value={dietPref}
-              onChange={(e) => updateProfile({ dietaryPreference: e.target.value as DietaryPreference })}
-            >
-              <option value="vegetarian">Vegetarian</option>
-              <option value="non_vegetarian">Non-vegetarian</option>
-              <option value="vegan">Vegan</option>
-              <option value="other">Other / Flexible</option>
-            </Select>
-
-            <div className="sm:col-span-2 space-y-1.5">
+            <div className="sm:col-span-2 lg:col-span-4 space-y-1.5">
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
                 Reference standard
               </label>
@@ -644,7 +780,7 @@ export function DailyNutritionPage() {
                 ]}
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Standards are never mixed silently. Where ICMR-NIN 2020 lacks an age/sex reference value, cards show <span className="font-medium">Data unavailable</span> — switch to NASEM / NIH ODS DRI to view those nutrients.
+                Height &amp; weight calculate Calories, Protein, Carbs, Fat, Fibre, and Water. Vitamins (13) &amp; Minerals (14) use official Age &amp; Sex reference tables (plus ICMR-NIN 2020 work tier for B1/B2/B3/B6 only) — never synthetic scaling or silent fallback.
               </p>
             </div>
           </div>
@@ -690,7 +826,7 @@ export function DailyNutritionPage() {
           Daily nutrient targets represent population reference values (RDA, AI, Safe Intake, or CDRR) — not individualized clinical prescriptions. NutriCalc does not diagnose deficiencies or automatically recommend dietary supplements. People with kidney disease, heart conditions, hypertension, diabetes, malabsorption, pregnancy, or prescription medications (e.g., blood thinners) should consult a licensed doctor or registered dietitian before making major dietary or supplement changes.
         </SafetyNotice>
         {plan.specialNotes.length > 0 && (
-          <SafetyNotice type="info" title={`Notes for ${LIFE_STAGE_LABELS[plan.lifeStage]} (${dietPref.replace('_', '-')})`}>
+          <SafetyNotice type="info" title={`Notes for ${LIFE_STAGE_LABELS[plan.lifeStage]}`}>
             <ul className="list-disc pl-4 space-y-1">
               {plan.specialNotes.map((note, idx) => (
                 <li key={idx}>{note}</li>

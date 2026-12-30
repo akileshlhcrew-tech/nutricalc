@@ -207,6 +207,54 @@ export function calculateDailyNutrientRequirements(profile: UserProfile): DailyN
   const isAdultNonPregLact =
     age >= 19 && lifeStage !== 'pregnancy' && lifeStage !== 'breastfeeding';
 
+  const ageCategoryLabel: Record<LifeStageGroup, string> = {
+    child_4_8: '4–8 yrs (Children)',
+    child_9_13: '9–13 yrs (Children)',
+    teen_14_18_m: '14–18 yrs (Adolescents)',
+    teen_14_18_f: '14–18 yrs (Adolescents)',
+    adult_19_30_m: '19–30 yrs (Adults)',
+    adult_19_30_f: '19–30 yrs (Adults)',
+    adult_31_50_m: '31–50 yrs (Adults)',
+    adult_31_50_f: '31–50 yrs (Adults)',
+    older_51_70_m: '51–70 yrs (Older Adults)',
+    older_51_70_f: '51–70 yrs (Older Adults)',
+    older_71_plus_m: '71+ yrs (Older Adults)',
+    older_71_plus_f: '71+ yrs (Older Adults)',
+    pregnancy: age <= 18 ? '14–18 yrs (Pregnancy)' : age >= 31 ? '31–50 yrs (Pregnancy)' : '19–30 yrs (Pregnancy)',
+    breastfeeding: age <= 18 ? '14–18 yrs (Lactation)' : age >= 31 ? '31–50 yrs (Lactation)' : '19–30 yrs (Lactation)',
+  };
+
+  const sexCategory: 'Male' | 'Female' | 'Both' =
+    lifeStage === 'child_4_8'
+      ? 'Both'
+      : lifeStage === 'child_9_13'
+        ? standardRequested === 'nasem_dri'
+          ? sex === 'male'
+            ? 'Male'
+            : 'Female'
+          : 'Both'
+        : lifeStage === 'pregnancy' || lifeStage === 'breastfeeding'
+          ? 'Female'
+          : sex === 'male'
+            ? 'Male'
+            : 'Female';
+
+  const withMetadata = (
+    value: NutrientStageValue,
+    hasActivityScaling: boolean
+  ): NutrientStageValue => ({
+    ...value,
+    ageCategory: ageCategoryLabel[lifeStage],
+    sexCategory,
+    activityCategory: hasActivityScaling ? value.activityTierNote : undefined,
+    referenceBasis:
+      lifeStage === 'pregnancy' || lifeStage === 'breastfeeding'
+        ? 'Life-stage reference'
+        : hasActivityScaling
+          ? 'Age/sex/activity reference'
+          : 'Age/sex reference',
+  });
+
   const resolved: ResolvedMicronutrient[] = NUTRIENT_REFERENCES.map((meta) => {
     if (standardRequested === 'icmr_nin') {
       const activityValue =
@@ -217,7 +265,11 @@ export function calculateDailyNutrientRequirements(profile: UserProfile): DailyN
       if (!icmrValue) {
         return { meta, stageValue: null, isUnavailable: true };
       }
-      return { meta, stageValue: icmrValue, isUnavailable: false };
+      return {
+        meta,
+        stageValue: withMetadata(icmrValue, Boolean(activityValue)),
+        isUnavailable: false,
+      };
     }
 
     const nasemValue = applyNasemSubgroupOverrides(
@@ -227,7 +279,11 @@ export function calculateDailyNutrientRequirements(profile: UserProfile): DailyN
       sex,
       lifeStage
     );
-    return { meta, stageValue: nasemValue, isUnavailable: false };
+    return {
+      meta,
+      stageValue: withMetadata(nasemValue, false),
+      isUnavailable: false,
+    };
   });
 
   return {
