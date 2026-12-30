@@ -6,8 +6,8 @@ import { Breadcrumbs, PageSeo } from '../components/ui/Primitives';
 
 export function CalculatorsDirectoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCat = searchParams.get('cat') || 'All';
-  const [category, setCategory] = useState<string>(initialCat);
+  const rawCat = searchParams.get('cat') || 'All';
+  const category = CALCULATOR_CATEGORIES.find((c) => c === rawCat) ?? 'All';
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -48,7 +48,6 @@ export function CalculatorsDirectoryPage() {
               key={cat}
               type="button"
               onClick={() => {
-                setCategory(cat);
                 setSearchParams(cat === 'All' ? {} : { cat });
               }}
               className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer transition-colors ${

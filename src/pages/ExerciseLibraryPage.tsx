@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   Activity,
@@ -258,6 +258,12 @@ export function ExerciseDetailPage() {
   const [intensity, setIntensity] = useState<'light' | 'moderate' | 'vigorous'>(
     exercise ? (exercise.intensityLabel.toLowerCase() as 'light' | 'moderate' | 'vigorous') : 'moderate'
   );
+
+  useEffect(() => {
+    if (!exercise) return;
+    setDurationInput(String(exercise.defaultDurationMin));
+    setIntensity(exercise.intensityLabel.toLowerCase() as 'light' | 'moderate' | 'vigorous');
+  }, [exercise?.slug]);
 
   if (!exercise) {
     return <Navigate to="/exercise-library" replace />;

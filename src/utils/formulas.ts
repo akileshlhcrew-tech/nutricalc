@@ -386,8 +386,11 @@ export function calcExactAge(birthDateStr: string, refDateStr?: string): {
   nextBirthdayDays: number;
 } | null {
   const birth = new Date(birthDateStr + 'T00:00:00');
-  const ref = refDateStr ? new Date(refDateStr + 'T00:00:00') : new Date();
-  if (Number.isNaN(birth.getTime()) || Number.isNaN(ref.getTime()) || birth > ref) return null;
+  const rawRef = refDateStr ? new Date(refDateStr + 'T00:00:00') : new Date();
+  if (Number.isNaN(birth.getTime()) || Number.isNaN(rawRef.getTime())) return null;
+
+  const ref = new Date(rawRef.getFullYear(), rawRef.getMonth(), rawRef.getDate());
+  if (birth > ref) return null;
 
   let years = ref.getFullYear() - birth.getFullYear();
   let months = ref.getMonth() - birth.getMonth();
@@ -403,10 +406,16 @@ export function calcExactAge(birthDateStr: string, refDateStr?: string): {
     months += 12;
   }
 
-  const totalDays = Math.floor((ref.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24));
-  const nextBday = new Date(ref.getFullYear(), birth.getMonth(), birth.getDate());
-  if (nextBday < ref) nextBday.setFullYear(ref.getFullYear() + 1);
-  const nextBirthdayDays = Math.ceil((nextBday.getTime() - ref.getTime()) / (1000 * 60 * 60 * 24));
+  const DAY_MS = 1000 * 60 * 60 * 24;
+  const birthUtc = Date.UTC(birth.getFullYear(), birth.getMonth(), birth.getDate());
+  const refUtc = Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  const totalDays = Math.round((refUtc - birthUtc) / DAY_MS);
+
+  let nextBdayUtc = Date.UTC(ref.getFullYear(), birth.getMonth(), birth.getDate());
+  if (nextBdayUtc < refUtc) {
+    nextBdayUtc = Date.UTC(ref.getFullYear() + 1, birth.getMonth(), birth.getDate());
+  }
+  const nextBirthdayDays = Math.round((nextBdayUtc - refUtc) / DAY_MS);
 
   return { years, months, days, totalDays, nextBirthdayDays };
 }

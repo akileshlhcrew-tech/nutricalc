@@ -356,7 +356,10 @@ export function WhtrPage() {
   const { profile } = useApp();
   const [waist, setWaist] = useState('82');
   const [height, setHeight] = useState(String(Math.round(profile.heightCm)));
-  const res = calcWHtR(Number(waist) || 0, Number(height) || 1);
+  const waistNum = Number(waist) || 0;
+  const heightNum = Number(height) || 0;
+  const valid = waistNum > 0 && heightNum > 0;
+  const res = calcWHtR(waistNum, heightNum);
 
   return (
     <CalculatorShell
@@ -374,13 +377,19 @@ export function WhtrPage() {
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="space-y-4">
-          <Input label="Waist circumference" type="number" step="0.5" value={waist} onChange={(e) => setWaist(e.target.value)} suffix="cm" />
-          <Input label="Height" type="number" step="0.5" value={height} onChange={(e) => setHeight(e.target.value)} suffix="cm" />
+          <Input label="Waist circumference" type="number" min={1} step="0.5" value={waist} onChange={(e) => setWaist(e.target.value)} suffix="cm" />
+          <Input label="Height" type="number" min={1} step="0.5" value={height} onChange={(e) => setHeight(e.target.value)} suffix="cm" />
         </Card>
         <Card className="flex flex-col justify-center space-y-2">
           <p className="text-xs text-slate-500">WHtR</p>
-          <p className="text-5xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-white">{round(res.ratio, 2).toFixed(2)}</p>
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{res.label}</p>
+          {valid ? (
+            <>
+              <p className="text-5xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-white">{round(res.ratio, 2).toFixed(2)}</p>
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{res.label}</p>
+            </>
+          ) : (
+            <p className="text-sm text-amber-700 dark:text-amber-400">Enter positive waist and height measurements (in the same unit).</p>
+          )}
         </Card>
       </div>
     </CalculatorShell>
@@ -393,7 +402,10 @@ export function WhrPage() {
   const [sex, setSex] = useState<Sex>(profile.sex);
   const [waist, setWaist] = useState('82');
   const [hip, setHip] = useState('96');
-  const res = calcWHR(Number(waist) || 0, Number(hip) || 1, sex);
+  const waistNum = Number(waist) || 0;
+  const hipNum = Number(hip) || 0;
+  const valid = waistNum > 0 && hipNum > 0;
+  const res = calcWHR(waistNum, hipNum, sex);
 
   return (
     <CalculatorShell
@@ -412,13 +424,19 @@ export function WhrPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="space-y-4">
           <SegmentedToggle value={sex} onChange={setSex} className="w-full grid grid-cols-2" options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} />
-          <Input label="Waist" type="number" step="0.5" value={waist} onChange={(e) => setWaist(e.target.value)} suffix="cm" />
-          <Input label="Hip" type="number" step="0.5" value={hip} onChange={(e) => setHip(e.target.value)} suffix="cm" />
+          <Input label="Waist" type="number" min={1} step="0.5" value={waist} onChange={(e) => setWaist(e.target.value)} suffix="cm" />
+          <Input label="Hip" type="number" min={1} step="0.5" value={hip} onChange={(e) => setHip(e.target.value)} suffix="cm" />
         </Card>
         <Card className="flex flex-col justify-center space-y-2">
           <p className="text-xs text-slate-500">WHR</p>
-          <p className="text-5xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-white">{round(res.ratio, 2).toFixed(2)}</p>
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{res.label}</p>
+          {valid ? (
+            <>
+              <p className="text-5xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-white">{round(res.ratio, 2).toFixed(2)}</p>
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{res.label}</p>
+            </>
+          ) : (
+            <p className="text-sm text-amber-700 dark:text-amber-400">Enter positive waist and hip measurements (in the same unit).</p>
+          )}
         </Card>
       </div>
     </CalculatorShell>

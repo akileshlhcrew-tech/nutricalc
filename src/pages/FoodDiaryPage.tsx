@@ -127,7 +127,8 @@ export function FoodDiaryPage() {
     showToast(`Logged saved meal: ${sm.name}`);
   };
 
-  const prevDate = format(addDays(parseISO(date), -1), 'yyyy-MM-dd');
+  const parsedDate = parseISO(date);
+  const prevDate = date && !Number.isNaN(parsedDate.getTime()) ? format(addDays(parsedDate, -1), 'yyyy-MM-dd') : '';
 
   const handleExportCsv = () => {
     exportToCsv(
@@ -165,7 +166,20 @@ export function FoodDiaryPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2E]" />
-          <Button variant="outline" size="sm" onClick={() => { duplicateDiaryDate(prevDate, date); showToast(`Copied entries from ${prevDate}.`); }}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!prevDate}
+            onClick={() => {
+              if (!prevDate) return;
+              const copied = duplicateDiaryDate(prevDate, date);
+              if (copied > 0) {
+                showToast(`Copied ${copied} ${copied === 1 ? 'entry' : 'entries'} from ${prevDate}.`);
+              } else {
+                showToast(`No food entries logged on ${prevDate} to copy.`, 'info');
+              }
+            }}
+          >
             <Copy className="w-3.5 h-3.5" /> Copy Yesterday
           </Button>
           <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={dayEntries.length === 0}>
@@ -293,7 +307,7 @@ export function FoodDiaryPage() {
                           value={item.servings}
                           onChange={(e) => {
                             const nextQty = Math.max(0.25, Number(e.target.value) || 0.25);
-                            const ratio = nextQty / item.servings;
+                            const ratio = item.servings > 0 ? nextQty / item.servings : 1;
                             updateDiaryEntry(item.id, {
                               servings: nextQty,
                               calories: round(item.calories * ratio, 1),

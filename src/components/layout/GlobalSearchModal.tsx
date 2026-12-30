@@ -28,11 +28,16 @@ export function GlobalSearchModal() {
     const q = query.trim().toLowerCase();
     const match = (s: string) => s.toLowerCase().includes(q);
 
+    const dailyNutrientKeywords = [
+      'daily', 'nutrient', 'requirements', 'vitamin', 'vitamins', 'mineral', 'minerals',
+      'rda', 'dri', 'icmr', 'nin', 'folate', 'iron', 'b12', 'calcium', 'zinc', 'magnesium',
+      'potassium', 'sodium', 'fiber', 'fibre', 'micronutrient', 'micronutrients',
+    ];
     const dailyNutrientMatches =
       (tab === 'all' || tab === 'calculators') &&
       (!q ||
-        'daily nutrient requirements vitamins minerals rda dri icmr-nin folate iron b12 calcium'.includes(q) ||
-        match('Daily Nutrient Requirements'))
+        match('Daily Nutrient Requirements') ||
+        dailyNutrientKeywords.some((kw) => kw.includes(q) && q.length >= 2))
         ? [
             {
               id: 'page_daily_nutrition',

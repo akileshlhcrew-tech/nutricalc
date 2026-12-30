@@ -121,16 +121,21 @@ export function FoodDatabasePage() {
       showToast('Enter at least a food name and calories.', 'warning');
       return;
     }
+    const kcal = Number(cfCal);
+    if (!Number.isFinite(kcal) || kcal < 0) {
+      showToast('Enter a valid non-negative calorie value.', 'warning');
+      return;
+    }
     addCustomFood({
       name: cfName.trim(),
       category: cfCat,
       servingLabel: cfLabel.trim() || '1 serving',
-      servingGrams: Number(cfGrams) || 100,
-      calories: Number(cfCal) || 0,
-      protein: Number(cfP) || 0,
-      carbs: Number(cfC) || 0,
-      fat: Number(cfF) || 0,
-      fiber: Number(cfFib) || 0,
+      servingGrams: Math.max(1, Number(cfGrams) || 100),
+      calories: kcal,
+      protein: Math.max(0, Number(cfP) || 0),
+      carbs: Math.max(0, Number(cfC) || 0),
+      fat: Math.max(0, Number(cfF) || 0),
+      fiber: Math.max(0, Number(cfFib) || 0),
       isVegetarian: cfVeg,
     });
     setCustomOpen(false);

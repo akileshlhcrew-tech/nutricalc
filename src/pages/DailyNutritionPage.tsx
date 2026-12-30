@@ -47,10 +47,20 @@ function readTodayWaterMl(): number {
     if (!raw) return 0;
     const parsed = JSON.parse(raw) as { date?: string; entries?: WaterLogEntry[] };
     if (parsed.date !== todayIso() || !Array.isArray(parsed.entries)) return 0;
-    return parsed.entries.reduce((sum, entry) => sum + (Number(entry.amountMl) || 0), 0);
+    return parsed.entries.reduce((sum, entry) => sum + Math.max(0, Number(entry.amountMl) || 0), 0);
   } catch {
     return 0;
   }
+}
+
+function isSupplementOnlyUl(item: ResolvedMicronutrient): boolean {
+  const note = (item.stageValue.ulNote ?? '').toLowerCase();
+  return (
+    note.includes('supplement') ||
+    note.includes('synthetic') ||
+    note.includes('preformed') ||
+    note.includes('fortified')
+  );
 }
 
 function getNutrientStatus(
@@ -64,10 +74,8 @@ function getNutrientStatus(
     return consumed > target ? 'above' : 'meeting';
   }
   const ul = item.stageValue.ul;
-  if (ul !== undefined && consumed > ul) return 'above';
-  if (consumed >= target) {
-    return consumed > target * 1.1 && ul !== undefined ? 'above' : 'meeting';
-  }
+  if (ul !== undefined && !isSupplementOnlyUl(item) && consumed > ul) return 'above';
+  if (consumed >= target) return 'meeting';
   return 'below';
 }
 
@@ -197,14 +205,16 @@ export function DailyNutritionPage() {
     const status = getNutrientStatus(item, consumed);
     const pct = consumed !== null && target > 0 ? Math.round((consumed / target) * 100) : null;
     const barPct = pct !== null ? Math.min(100, pct) : 0;
+    const supplementUlOnly = isSupplementOnlyUl(item);
     const overUl = consumed !== null && ul !== undefined && consumed > ul;
+    const overDietaryUl = overUl && !supplementUlOnly;
     const isExpanded = expandedKey === item.meta.key;
     const recs = getFoodRecommendations(item.meta.key, allFoods, dietPref, 4);
 
     let barColor = 'bg-slate-300 dark:bg-slate-700';
     if (status === 'meeting') barColor = 'bg-emerald-600';
     else if (status === 'below') barColor = 'bg-sky-600';
-    else if (status === 'above') barColor = item.meta.isLimitMetric || overUl ? 'bg-rose-500' : 'bg-amber-500';
+    else if (status === 'above') barColor = item.meta.isLimitMetric || overDietaryUl ? 'bg-rose-500' : 'bg-amber-500';
 
     const statusLabel =
       status === 'unavailable'
@@ -212,7 +222,7 @@ export function DailyNutritionPage() {
         : status === 'above'
           ? item.meta.isLimitMetric
             ? 'Above limit'
-            : 'Above UL / target'
+            : 'Above UL'
           : status === 'meeting'
             ? item.meta.isLimitMetric
               ? 'Within limit'
@@ -315,11 +325,18 @@ export function DailyNutritionPage() {
         </div>
 
         {overUl && (
-          <div className="flex items-start gap-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 p-2 text-[11px] text-rose-800 dark:text-rose-200">
+          <div
+            className={`flex items-start gap-2 rounded-lg border p-2 text-[11px] ${
+              supplementUlOnly
+                ? 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200'
+            }`}
+          >
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
-              Exceeds {item.meta.isLimitMetric ? 'safe intake limit' : 'Tolerable Upper Intake Level (UL)'}
-              {item.stageValue.ulNote ? ` (${item.stageValue.ulNote})` : ''}.
+              {supplementUlOnly
+                ? `Total food intake is above ${formatNum(ul!, unit)} ${unit}, which is a reference UL for non-food/supplemental forms only${item.stageValue.ulNote ? ` (${item.stageValue.ulNote})` : ''}.`
+                : `Exceeds ${item.meta.isLimitMetric ? 'safe intake limit' : 'Tolerable Upper Intake Level (UL)'}${item.stageValue.ulNote ? ` (${item.stageValue.ulNote})` : ''}.`}
             </span>
           </div>
         )}

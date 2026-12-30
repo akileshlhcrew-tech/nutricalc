@@ -69,7 +69,7 @@ interface AppContextValue {
   addDiaryEntry: (entry: Omit<DiaryEntry, 'id'>) => void;
   updateDiaryEntry: (id: string, patch: Partial<DiaryEntry>) => void;
   deleteDiaryEntry: (id: string) => void;
-  duplicateDiaryDate: (fromDate: string, toDate: string) => void;
+  duplicateDiaryDate: (fromDate: string, toDate: string) => number;
   savedMeals: SavedMeal[];
   addSavedMeal: (meal: Omit<SavedMeal, 'id'>) => void;
   deleteSavedMeal: (id: string) => void;
@@ -103,37 +103,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [profile, setProfile] = useState<UserProfile>(() => ({
-    ...DEFAULT_PROFILE,
-    ...readLocal<Partial<UserProfile>>(KEYS.profile, {}),
-  }));
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    const saved = readLocal<Partial<UserProfile> | null>(KEYS.profile, null);
+    const safeSaved = saved && typeof saved === 'object' ? saved : {};
+    return {
+      ...DEFAULT_PROFILE,
+      ...safeSaved,
+      macroTargets: {
+        ...DEFAULT_PROFILE.macroTargets,
+        ...(safeSaved.macroTargets && typeof safeSaved.macroTargets === 'object' ? safeSaved.macroTargets : {}),
+      },
+    };
+  });
   const [customFoods, setCustomFoods] = useState<FoodItem[]>(() => {
-    const raw = readLocal<FoodItem[]>(KEYS.customFoods, []);
+    const saved = readLocal<unknown>(KEYS.customFoods, []);
+    const raw = Array.isArray(saved) ? (saved as FoodItem[]) : [];
     const seen = new Set<string>();
     return raw.filter((item) => {
+      if (!item || typeof item.name !== 'string') return false;
       const key = `${item.name.trim().toLowerCase()}::${item.category}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
   });
-  const [recentFoodIds, setRecentFoodIds] = useState<string[]>(() => readLocal(KEYS.recentFoods, []));
-  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => readLocal(KEYS.diary, []));
-  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>(() => readLocal(KEYS.savedMeals, []));
-  const [workouts, setWorkouts] = useState<WorkoutEntry[]>(() => readLocal(KEYS.workouts, []));
+  const [recentFoodIds, setRecentFoodIds] = useState<string[]>(() => {
+    const raw = readLocal<unknown>(KEYS.recentFoods, []);
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+  });
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => {
+    const raw = readLocal<unknown>(KEYS.diary, []);
+    return Array.isArray(raw) ? (raw as DiaryEntry[]) : [];
+  });
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>(() => {
+    const raw = readLocal<unknown>(KEYS.savedMeals, []);
+    return Array.isArray(raw) ? (raw as SavedMeal[]) : [];
+  });
+  const [workouts, setWorkouts] = useState<WorkoutEntry[]>(() => {
+    const raw = readLocal<unknown>(KEYS.workouts, []);
+    return Array.isArray(raw) ? (raw as WorkoutEntry[]) : [];
+  });
   const [weightLogs, setWeightLogs] = useState<WeightLogEntry[]>(() => {
-    const raw = readLocal<WeightLogEntry[]>(KEYS.weights, []);
+    const saved = readLocal<unknown>(KEYS.weights, []);
+    const raw = Array.isArray(saved) ? (saved as WeightLogEntry[]) : [];
     const byDate = new Map<string, WeightLogEntry>();
-    for (const item of raw) byDate.set(item.date, item);
+    for (const item of raw) {
+      if (item && typeof item.date === 'string') byDate.set(item.date, item);
+    }
     return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
   });
   const [measurements, setMeasurements] = useState<MeasurementEntry[]>(() => {
-    const raw = readLocal<MeasurementEntry[]>(KEYS.measurements, []);
+    const saved = readLocal<unknown>(KEYS.measurements, []);
+    const raw = Array.isArray(saved) ? (saved as MeasurementEntry[]) : [];
     const byDate = new Map<string, MeasurementEntry>();
-    for (const item of raw) byDate.set(item.date, item);
+    for (const item of raw) {
+      if (item && typeof item.date === 'string') byDate.set(item.date, item);
+    }
     return Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
   });
-  const [searchHistory, setSearchHistory] = useState<string[]>(() => readLocal(KEYS.searchHistory, []));
+  const [searchHistory, setSearchHistory] = useState<string[]>(() => {
+    const raw = readLocal<unknown>(KEYS.searchHistory, []);
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+  });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Apply theme class to html element
@@ -240,13 +271,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
-  const duplicateDiaryDate = useCallback((fromDate: string, toDate: string) => {
-    setDiaryEntries((prev) => {
-      const source = prev.filter((e) => e.date === fromDate);
+  const duplicateDiaryDate = useCallback(
+    (fromDate: string, toDate: string): number => {
+      if (!fromDate || !toDate || fromDate === toDate) return 0;
+      const source = diaryEntries.filter((e) => e.date === fromDate);
+      if (source.length === 0) return 0;
       const copied = source.map((e) => ({ ...e, id: uid('de'), date: toDate }));
-      return [...copied, ...prev];
-    });
-  }, []);
+      setDiaryEntries((prev) => [...copied, ...prev]);
+      return copied.length;
+    },
+    [diaryEntries]
+  );
 
   const addSavedMeal = useCallback((meal: Omit<SavedMeal, 'id'>) => {
     setSavedMeals((prev) => [{ ...meal, id: uid('sm') }, ...prev]);
@@ -324,6 +359,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     Object.values(KEYS).forEach((k) => {
       if (k !== KEYS.theme) removeLocal(k);
     });
+    removeLocal('nutricalc_water_today');
     setProfile(DEFAULT_PROFILE);
     setCustomFoods([]);
     setRecentFoodIds([]);

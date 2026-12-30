@@ -1,6 +1,6 @@
 {
   "name": "NutriCalc",
-  "description": "Free all-in-one health, calorie, nutrition, meal planning, and fitness calculator platform with private local tracking.",
+  "description": "Free all-in-one health, calorie, nutrition, and fitness calculator platform with private local tracking.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

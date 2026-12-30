@@ -77,8 +77,8 @@ export function WeightManagementPage() {
         <Card className="p-4"><p className="text-xs text-slate-500">Starting Weight</p><p className="text-xl font-bold font-mono tabular-nums mt-1">{formatWeight(stats.startKg, profile.unitSystem)}</p></Card>
         <Card className="p-4"><p className="text-xs text-slate-500">Current Weight</p><p className="text-xl font-bold font-mono tabular-nums mt-1">{formatWeight(stats.currentKg, profile.unitSystem)}</p></Card>
         <Card className="p-4"><p className="text-xs text-slate-500">Target Weight</p><p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">{formatWeight(stats.targetKg, profile.unitSystem)}</p></Card>
-        <Card className="p-4"><p className="text-xs text-slate-500">Change So Far</p><p className="text-xl font-bold font-mono tabular-nums mt-1">{round(stats.currentKg - stats.startKg, 1) > 0 ? '+' : ''}{round(stats.currentKg - stats.startKg, 1)} kg</p></Card>
-        <Card className="p-4"><p className="text-xs text-slate-500">Remaining</p><p className="text-xl font-bold font-mono tabular-nums mt-1">{round(stats.remaining, 1)} kg</p></Card>
+        <Card className="p-4"><p className="text-xs text-slate-500">Change So Far</p><p className="text-xl font-bold font-mono tabular-nums mt-1">{stats.currentKg - stats.startKg > 0 ? '+' : ''}{formatWeight(stats.currentKg - stats.startKg, profile.unitSystem)}</p></Card>
+        <Card className="p-4"><p className="text-xs text-slate-500">Remaining</p><p className="text-xl font-bold font-mono tabular-nums mt-1">{formatWeight(stats.remaining, profile.unitSystem)}</p></Card>
       </div>
 
       <Card className="mt-6">
@@ -104,7 +104,19 @@ export function WeightManagementPage() {
               <Input label="Target weight" type="number" step="0.5" value={targetInput} onChange={(e) => setTargetInput(e.target.value)} suffix="kg" />
               <Input label="Weekly pace" type="number" step="0.1" min={0.1} max={0.8} value={paceKgWk} onChange={(e) => setPaceKgWk(e.target.value)} suffix="kg/wk" />
             </div>
-            <Button variant="outline" size="sm" onClick={() => { updateProfile({ targetWeightKg: Number(targetInput) || profile.targetWeightKg }); showToast('Updated target weight.'); }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const t = Number(targetInput);
+                if (!Number.isFinite(t) || t < 20 || t > 350) {
+                  showToast('Enter a valid target weight between 20 and 350 kg.', 'warning');
+                  return;
+                }
+                updateProfile({ targetWeightKg: t });
+                showToast('Updated target weight.');
+              }}
+            >
               Save Target Weight
             </Button>
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1 text-sm">

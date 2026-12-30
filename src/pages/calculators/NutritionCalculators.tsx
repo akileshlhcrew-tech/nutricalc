@@ -10,6 +10,7 @@ import {
   round,
 } from '../../utils/formulas';
 import { exportReportPdf } from '../../utils/exports';
+import { uid } from '../../utils/storage';
 import { Button, Card, Input, SafetyNotice, SegmentedToggle, Select } from '../../components/ui/Primitives';
 import { CalculatorShell } from '../../components/calculators/CalculatorShell';
 
@@ -29,10 +30,14 @@ export function MacroCalculatorPage() {
     if (p === 'high_protein') { setPPct('35'); setCPct('40'); setFPct('25'); }
   };
 
-  const totalPct = (Number(pPct) || 0) + (Number(cPct) || 0) + (Number(fPct) || 0);
+  const pVal = Number(pPct);
+  const cVal = Number(cPct);
+  const fVal = Number(fPct);
+  const hasInvalidPct = [pVal, cVal, fVal].some((v) => !Number.isFinite(v) || v < 0 || v > 100);
+  const totalPct = (Number.isFinite(pVal) ? pVal : 0) + (Number.isFinite(cVal) ? cVal : 0) + (Number.isFinite(fVal) ? fVal : 0);
   const kcal = Math.max(800, Number(calories) || 2000);
-  const validSplit = Math.abs(totalPct - 100) < 0.01;
-  const macros = calcMacrosFromCalories(kcal, Number(pPct) || 0, Number(cPct) || 0, Number(fPct) || 0);
+  const validSplit = !hasInvalidPct && Math.abs(totalPct - 100) < 0.01;
+  const macros = calcMacrosFromCalories(kcal, Math.max(0, pVal || 0), Math.max(0, cVal || 0), Math.max(0, fVal || 0));
   const chartData = [
     { name: 'Protein', value: Math.round(macros.proteinCalories), color: '#059669' },
     { name: 'Carbs', value: Math.round(macros.carbsCalories), color: '#0284c7' },
@@ -90,8 +95,11 @@ export function MacroCalculatorPage() {
             <Input label="Fat %" type="number" value={fPct} onChange={(e) => { setFPct(e.target.value); setPreset('custom'); }} suffix="%" />
           </div>
           {!validSplit && (
-            <SafetyNotice type="warning" title={`Total is ${round(totalPct, 1)}% — must equal 100%`}>
-              Adjust Protein, Carbs, and Fat percentages so their sum equals exactly 100%.
+            <SafetyNotice
+              type="warning"
+              title={hasInvalidPct ? 'Percentages must be between 0% and 100%' : `Total is ${round(totalPct, 1)}% — must equal 100%`}
+            >
+              Adjust Protein, Carbs, and Fat percentages so each value is 0–100% and their sum equals exactly 100%.
             </SafetyNotice>
           )}
           <Button
@@ -303,9 +311,9 @@ export function MealCaloriePage() {
 
   const add = () => {
     const food = allFoods.find((x) => x.id === selectedId);
-    const qty = Number(servings) || 1;
+    const qty = Math.max(0.1, Number(servings) || 1);
     if (!food) return;
-    setItems((prev) => [...prev, { key: `${food.id}_${Date.now()}`, name: food.name, servings: qty, cal: food.calories * qty, p: food.protein * qty, c: food.carbs * qty, f: food.fat * qty, fib: food.fiber * qty }]);
+    setItems((prev) => [...prev, { key: uid('ml'), name: food.name, servings: qty, cal: food.calories * qty, p: food.protein * qty, c: food.carbs * qty, f: food.fat * qty, fib: food.fiber * qty }]);
   };
 
   const totals = useMemo(() => items.reduce((acc, x) => ({ cal: acc.cal + x.cal, p: acc.p + x.p, c: acc.c + x.c, f: acc.f + x.f, fib: acc.fib + x.fib }), { cal: 0, p: 0, c: 0, f: 0, fib: 0 }), [items]);
@@ -371,7 +379,7 @@ export function NutritionLabelPage() {
   const [p, setP] = useState('4');
   const [c, setC] = useState('20');
   const [f, setF] = useState('6');
-  const mult = (Number(eaten) || 0) / Math.max(0.1, Number(labelServing) || 1);
+  const mult = Math.max(0, Number(eaten) || 0) / Math.max(0.1, Number(labelServing) || 1);
 
   return (
     <CalculatorShell
@@ -389,18 +397,18 @@ export function NutritionLabelPage() {
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="grid grid-cols-2 gap-3">
-          <Input label="Label serving (g)" type="number" value={labelServing} onChange={(e) => setLabelServing(e.target.value)} suffix="g" />
-          <Input label="Amount eaten (g)" type="number" value={eaten} onChange={(e) => setEaten(e.target.value)} suffix="g" />
-          <Input label="Label kcal" type="number" value={cal} onChange={(e) => setCal(e.target.value)} />
-          <Input label="Label protein (g)" type="number" value={p} onChange={(e) => setP(e.target.value)} />
-          <Input label="Label carbs (g)" type="number" value={c} onChange={(e) => setC(e.target.value)} />
-          <Input label="Label fat (g)" type="number" value={f} onChange={(e) => setF(e.target.value)} />
+          <Input label="Label serving (g)" type="number" min={0.1} value={labelServing} onChange={(e) => setLabelServing(e.target.value)} suffix="g" />
+          <Input label="Amount eaten (g)" type="number" min={0} value={eaten} onChange={(e) => setEaten(e.target.value)} suffix="g" />
+          <Input label="Label kcal" type="number" min={0} value={cal} onChange={(e) => setCal(e.target.value)} />
+          <Input label="Label protein (g)" type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} />
+          <Input label="Label carbs (g)" type="number" min={0} value={c} onChange={(e) => setC(e.target.value)} />
+          <Input label="Label fat (g)" type="number" min={0} value={f} onChange={(e) => setF(e.target.value)} />
         </Card>
         <Card className="flex flex-col justify-center space-y-2">
           <p className="text-xs text-slate-500">Scaled Actual Portion ({round(mult, 2)}× servings)</p>
-          <p className="text-4xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">{Math.round((Number(cal) || 0) * mult)} kcal</p>
+          <p className="text-4xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">{Math.round(Math.max(0, Number(cal) || 0) * mult)} kcal</p>
           <p className="text-sm font-mono tabular-nums text-slate-600 dark:text-slate-400">
-            Protein {round((Number(p) || 0) * mult, 1)} g · Carbs {round((Number(c) || 0) * mult, 1)} g · Fat {round((Number(f) || 0) * mult, 1)} g
+            Protein {round(Math.max(0, Number(p) || 0) * mult, 1)} g · Carbs {round(Math.max(0, Number(c) || 0) * mult, 1)} g · Fat {round(Math.max(0, Number(f) || 0) * mult, 1)} g
           </p>
         </Card>
       </div>
@@ -413,9 +421,9 @@ export function ServingSizePage() {
   const [grams, setGrams] = useState('100');
   const [density, setDensity] = useState('0.8');
   const [baseKcalPer100, setBaseKcalPer100] = useState('130');
-  const g = Number(grams) || 0;
+  const g = Math.max(0, Number(grams) || 0);
   const ml = g / Math.max(0.1, Number(density) || 1);
-  const kcal = (g / 100) * (Number(baseKcalPer100) || 0);
+  const kcal = (g / 100) * Math.max(0, Number(baseKcalPer100) || 0);
 
   return (
     <CalculatorShell
@@ -468,7 +476,17 @@ export function RecipeNutritionPage() {
 
   const add = () => {
     if (!name.trim()) return;
-    setIngredients((prev) => [...prev, { id: String(Date.now()), name: name.trim(), cal: Number(cal) || 0, p: Number(p) || 0, c: Number(c) || 0, f: Number(f) || 0 }]);
+    setIngredients((prev) => [
+      ...prev,
+      {
+        id: uid('ing'),
+        name: name.trim(),
+        cal: Math.max(0, Number(cal) || 0),
+        p: Math.max(0, Number(p) || 0),
+        c: Math.max(0, Number(c) || 0),
+        f: Math.max(0, Number(f) || 0),
+      },
+    ]);
     setName(''); setCal(''); setP(''); setC(''); setF('');
   };
 

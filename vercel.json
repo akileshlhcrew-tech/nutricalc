@@ -4,7 +4,7 @@
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/((?!assets/|robots\\.txt|sitemap\\.xml|src/assets/).*)",
+      "source": "/((?!assets/|robots\\.txt|sitemap\\.xml|site\\.webmanifest|favicon\\.ico|favicon-.*\\.png|icon-.*\\.png|apple-touch-icon\\.png|nutricalc-icon\\.png|src/assets/).*)",
       "destination": "/index.html"
     }
   ]
