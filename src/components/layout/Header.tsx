@@ -21,6 +21,7 @@ interface NavItem {
 const PRIMARY_NAV: NavItem[] = [
   { label: 'Home', to: '/', end: true },
   { label: 'Calculators', to: '/calculators', end: false },
+  { label: 'Advanced', to: '/advanced', end: false },
   {
     label: 'Nutrition',
     to: '/food-calorie-calculator',
@@ -56,6 +57,7 @@ const DRAWER_SECTIONS: Array<{
 }> = [
   { label: 'Home', to: '/' },
   { label: 'Calculators', to: '/calculators' },
+  { label: 'Advanced', to: '/advanced' },
   {
     label: 'Nutrition',
     to: '/food-calorie-calculator',
@@ -305,7 +307,11 @@ export function Header() {
                   <Link
                     to={section.to}
                     onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      section.to === '/advanced' && location.pathname === '/advanced'
+                        ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40'
+                        : 'text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
                   >
                     {section.label}
                   </Link>
