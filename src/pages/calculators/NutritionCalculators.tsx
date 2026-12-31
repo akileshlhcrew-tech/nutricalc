@@ -3,6 +3,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { EXERCISE_ACTIVITIES } from '../../data/exercises';
+import { FOOD_CATEGORIES } from '../../data/foods';
 import {
   calcExerciseCalories,
   calcMacrosFromCalories,
@@ -150,7 +151,7 @@ export function ProteinCalculatorPage() {
   const { profile } = useApp();
   const [weight, setWeight] = useState(String(round(profile.weightKg, 1)));
   const [goal, setGoal] = useState<'baseline' | 'active' | 'strength'>('active');
-  const w = Number(weight) || 70;
+  const w = Math.max(0, Number(weight) || 0);
   const factors = { baseline: [0.8, 1.0], active: [1.2, 1.6], strength: [1.6, 2.0] }[goal];
 
   return (
@@ -192,11 +193,11 @@ export function ProteinCalculatorPage() {
 
 
 
-// 5. Fiber Calculator
+// 3. Fiber Calculator
 export function FiberCalculatorPage() {
   const { profile } = useApp();
   const [kcal, setKcal] = useState(String(profile.dailyCalorieTarget));
-  const target = ((Number(kcal) || 2000) / 1000) * 14;
+  const target = (Math.max(0, Number(kcal) || 0) / 1000) * 14;
 
   return (
     <CalculatorShell
@@ -223,12 +224,10 @@ export function FiberCalculatorPage() {
   );
 }
 
-// 6. Water Intake Calculator (upgraded standalone module)
+// 4. Water Intake Calculator (standalone module)
 export { WaterIntakePage } from '../WaterIntakeCalculatorPage';
 
-
-
-// 9. Food Energy Converter
+// 5. Food Energy Converter
 export function FoodEnergyConverterPage() {
   const [kcal, setKcal] = useState('250');
   const [kj, setKj] = useState(String(round(250 * KJ_PER_KCAL, 1)));
@@ -254,7 +253,7 @@ export function FoodEnergyConverterPage() {
   );
 }
 
-// 10. Exercise Calorie Calculator
+// 6. Exercise Calorie Calculator
 export function ExerciseCaloriePage() {
   const { profile } = useApp();
   const [activityId, setActivityId] = useState('running');
@@ -263,7 +262,7 @@ export function ExerciseCaloriePage() {
   const [minutes, setMinutes] = useState('30');
   const act = EXERCISE_ACTIVITIES.find((a) => a.id === activityId) ?? EXERCISE_ACTIVITIES[0];
   const met = intensity === 'light' ? act.metLight : intensity === 'moderate' ? act.metModerate : act.metVigorous;
-  const kcal = Math.round(calcExerciseCalories(met, Number(weight) || 70, Number(minutes) || 0));
+  const kcal = Math.round(calcExerciseCalories(met, Math.max(0, Number(weight) || 0), Math.max(0, Number(minutes) || 0)));
 
   return (
     <CalculatorShell
@@ -302,7 +301,7 @@ export function ExerciseCaloriePage() {
 
 
 
-// 12. Meal Calorie Calculator
+// 7. Meal Calorie Calculator
 export function MealCaloriePage() {
   const { allFoods } = useApp();
   const [selectedId, setSelectedId] = useState(allFoods[0]?.id ?? '');
@@ -336,7 +335,19 @@ export function MealCaloriePage() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-7">
             <Select label="Food item" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
-              {allFoods.map((f) => <option key={f.id} value={f.id}>{f.name} ({f.calories} kcal / {f.servingLabel})</option>)}
+              {FOOD_CATEGORIES.filter((c) => c !== 'All').map((cat) => {
+                const group = allFoods.filter((f) => f.category === cat);
+                if (group.length === 0) return null;
+                return (
+                  <optgroup key={cat} label={cat}>
+                    {group.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({f.calories} kcal / {f.servingLabel})
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
             </Select>
           </div>
           <div className="md:col-span-2">
@@ -371,7 +382,7 @@ export function MealCaloriePage() {
   );
 }
 
-// 13. Nutrition Label Calculator
+// 8. Nutrition Label Calculator
 export function NutritionLabelPage() {
   const [labelServing, setLabelServing] = useState('30');
   const [eaten, setEaten] = useState('45');
@@ -416,7 +427,7 @@ export function NutritionLabelPage() {
   );
 }
 
-// 14. Serving Size Calculator
+// 9. Serving Size Calculator
 export function ServingSizePage() {
   const [grams, setGrams] = useState('100');
   const [density, setDensity] = useState('0.8');
@@ -461,7 +472,7 @@ export function ServingSizePage() {
   );
 }
 
-// 15. Recipe Nutrition Calculator
+// 10. Recipe Nutrition Calculator
 export function RecipeNutritionPage() {
   const [servings, setServings] = useState('4');
   const [name, setName] = useState('');

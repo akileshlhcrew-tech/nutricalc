@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Copy, Download, Plus, Trash2 } from 'lucide-react';
 import { addDays, format, parseISO } from 'date-fns';
 import { useApp } from '../context/AppContext';
+import { FOOD_CATEGORIES } from '../data/foods';
 import { calcMacrosFromCalories, round } from '../utils/formulas';
 import { aggregateDailyMicronutrients, calculateDailyNutrientRequirements } from '../utils/nutrientRequirements';
 import { exportReportPdf, exportToCsv } from '../utils/exports';
@@ -108,10 +109,11 @@ export function FoodDiaryPage() {
   const handleSaveMealPreset = (mealId: MealCategory) => {
     const items = dayEntries.filter((e) => e.meal === mealId);
     if (items.length === 0) return;
+    const allVeg = items.every((it) => allFoods.find((f) => f.id === it.foodId)?.isVegetarian ?? false);
     addSavedMeal({
       name: `${mealId.charAt(0).toUpperCase() + mealId.slice(1)} (${date})`,
       meal: mealId,
-      isVegetarian: true,
+      isVegetarian: allVeg,
       items: items.map(({ foodId, foodName, servings: s, servingLabel, calories, protein, carbs, fat, fiber }) => ({
         foodId, foodName, servings: s, servingLabel, calories, protein, carbs, fat, fiber,
       })),
@@ -324,6 +326,18 @@ export function FoodDiaryPage() {
                           value={item.servings}
                           onChange={(e) => {
                             const nextQty = Math.max(0.25, Number(e.target.value) || 0.25);
+                            const baseFood = allFoods.find((f) => f.id === item.foodId);
+                            if (baseFood) {
+                              updateDiaryEntry(item.id, {
+                                servings: nextQty,
+                                calories: round(baseFood.calories * nextQty, 1),
+                                protein: round(baseFood.protein * nextQty, 1),
+                                carbs: round(baseFood.carbs * nextQty, 1),
+                                fat: round(baseFood.fat * nextQty, 1),
+                                fiber: round(baseFood.fiber * nextQty, 1),
+                              });
+                              return;
+                            }
                             const ratio = item.servings > 0 ? nextQty / item.servings : 1;
                             updateDiaryEntry(item.id, {
                               servings: nextQty,
@@ -378,7 +392,19 @@ export function FoodDiaryPage() {
       <Modal open={!!addMeal} onClose={() => setAddMeal(null)} title={addMeal ? `Add to ${addMeal.charAt(0).toUpperCase() + addMeal.slice(1)}` : 'Add Food'}>
         <form onSubmit={handleQuickAdd} className="space-y-4">
           <Select label="Select food" value={selectedFoodId} onChange={(e) => setSelectedFoodId(e.target.value)}>
-            {allFoods.map((f) => <option key={f.id} value={f.id}>{f.name} ({f.calories} kcal / {f.servingLabel})</option>)}
+            {FOOD_CATEGORIES.filter((c) => c !== 'All').map((cat) => {
+              const group = allFoods.filter((f) => f.category === cat);
+              if (group.length === 0) return null;
+              return (
+                <optgroup key={cat} label={cat}>
+                  {group.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.calories} kcal / {f.servingLabel})
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </Select>
           <Input label="Servings" type="number" step="0.25" min={0.1} value={servings} onChange={(e) => setServings(e.target.value)} />
           <div className="flex justify-end gap-2">

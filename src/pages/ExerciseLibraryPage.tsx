@@ -88,7 +88,7 @@ export function ExerciseLibraryPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <PageSeo
         title="Exercise Library"
-        description="Explore 27 structured exercises across Walking, Running, Cycling, Swimming, Strength Training, Cardio, Yoga, Stretching, and Home Workouts with MET-based calorie estimates."
+        description={`Explore ${EXERCISE_LIBRARY.length} structured exercises across ${EXERCISE_LIBRARY_CATEGORIES.length} categories with MET-based calorie estimates, step-by-step instructions, and safety guidance.`}
       />
       <Breadcrumbs items={[{ label: 'Fitness', to: '/fitness' }, { label: 'Exercise Library' }]} />
       <FitnessSubNav active="library" />
@@ -99,7 +99,7 @@ export function ExerciseLibraryPage() {
             Exercise Library
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Browse guided movement options across 9 categories with difficulty filters, step-by-step form cues, targeted muscles, safety precautions, and approximate MET-based burn estimates.
+            Browse guided movement options across {EXERCISE_LIBRARY_CATEGORIES.length} categories with difficulty filters, step-by-step form cues, targeted muscles, safety precautions, and approximate MET-based burn estimates.
           </p>
         </div>
         <div className="lg:col-span-5 aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">

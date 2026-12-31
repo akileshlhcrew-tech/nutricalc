@@ -1,7 +1,7 @@
 import type { CalculatorMeta } from '../types';
 
 export const CALCULATORS: CalculatorMeta[] = [
-  // Primary
+  // Calorie & Energy (4)
   {
     id: 'calorie',
     name: 'Calorie Calculator',
@@ -11,17 +11,6 @@ export const CALCULATORS: CalculatorMeta[] = [
     description: 'Estimate daily maintenance, weight-loss, and weight-gain calories using Mifflin-St Jeor, Harris-Benedict, and Katch-McArdle.',
     featured: true,
     keywords: ['calorie', 'bmr', 'tdee', 'deficit', 'surplus', 'mifflin', 'harris', 'katch', 'maintenance'],
-  },
-  // Health Calculators (15)
-  {
-    id: 'bmi',
-    name: 'BMI Calculator',
-    shortName: 'BMI',
-    path: '/bmi-calculator',
-    category: 'Body Metrics',
-    description: 'Calculate Body Mass Index, view WHO adult reference classifications, and see an estimated healthy weight range.',
-    featured: true,
-    keywords: ['bmi', 'body mass index', 'healthy weight', 'overweight', 'underweight'],
   },
   {
     id: 'bmr',
@@ -42,6 +31,27 @@ export const CALCULATORS: CalculatorMeta[] = [
     description: 'Estimate Total Daily Energy Expenditure with a full BMR, thermic effect of food, and activity breakdown.',
     featured: true,
     keywords: ['tdee', 'total daily energy expenditure', 'maintenance calories', 'activity multiplier', 'tef', 'daily energy'],
+  },
+  {
+    id: 'exercise-calorie',
+    name: 'Exercise Calorie Calculator',
+    shortName: 'Exercise Burn',
+    path: '/exercise-calorie-calculator',
+    category: 'Calorie & Energy',
+    description: 'Estimate approximate workout energy burn using MET values, duration, and weight.',
+    keywords: ['exercise calories', 'met', 'workout burn', 'running', 'walking'],
+  },
+
+  // Body Metrics (9)
+  {
+    id: 'bmi',
+    name: 'BMI Calculator',
+    shortName: 'BMI',
+    path: '/bmi-calculator',
+    category: 'Body Metrics',
+    description: 'Calculate Body Mass Index, view WHO adult reference classifications, and see an estimated healthy weight range.',
+    featured: true,
+    keywords: ['bmi', 'body mass index', 'healthy weight', 'overweight', 'underweight'],
   },
   {
     id: 'ideal-weight',
@@ -100,6 +110,93 @@ export const CALCULATORS: CalculatorMeta[] = [
     keywords: ['body surface area', 'bsa', 'dubois', 'mosteller'],
   },
   {
+    id: 'ffmi',
+    name: 'FFMI Calculator',
+    shortName: 'FFMI',
+    path: '/ffmi-calculator',
+    category: 'Body Metrics',
+    description: 'Calculate Fat-Free Mass Index and height-normalized FFMI.',
+    keywords: ['ffmi', 'fat free mass index', 'muscle mass'],
+  },
+  {
+    id: 'rhr',
+    name: 'Resting Heart Rate Guide',
+    shortName: 'Resting HR',
+    path: '/resting-heart-rate',
+    category: 'Body Metrics',
+    description: 'Interpret resting heart rate context and estimate approximate heart rate training zones.',
+    keywords: ['resting heart rate', 'rhr', 'bpm', 'heart rate zones', 'pulse'],
+  },
+
+  // Nutrition & Macros (7)
+  {
+    id: 'macro',
+    name: 'Macro Calculator',
+    shortName: 'Macros',
+    path: '/macro-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Compute protein, carbohydrate, and fat targets with balanced, low-carb, high-protein, or custom splits.',
+    featured: true,
+    keywords: ['macro', 'macronutrient', 'protein', 'carbs', 'fat', 'custom split'],
+  },
+  {
+    id: 'protein',
+    name: 'Protein Calculator',
+    shortName: 'Protein',
+    path: '/protein-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Estimate daily protein ranges based on body weight, activity, and general fitness goals.',
+    keywords: ['protein', 'grams per kg', 'amino acids', 'muscle'],
+  },
+  {
+    id: 'fiber',
+    name: 'Fiber Calculator',
+    shortName: 'Fiber',
+    path: '/fiber-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Calculate guideline fiber targets based on daily calorie intake (14 g per 1,000 kcal).',
+    keywords: ['fiber', 'dietary fiber', 'digestion', 'whole foods'],
+  },
+  {
+    id: 'water-intake',
+    name: 'Water Intake Calculator',
+    shortName: 'Water Intake',
+    path: '/water-intake-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Estimate daily fluid needs adjusted for body weight, exercise, and climate.',
+    featured: true,
+    keywords: ['water', 'hydration', 'liters', 'ounces', 'fluid'],
+  },
+  {
+    id: 'meal-calorie',
+    name: 'Meal Calorie Calculator',
+    shortName: 'Meal Calories',
+    path: '/meal-calorie-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Combine multiple foods from the database to inspect total meal calories and macros.',
+    keywords: ['meal calorie', 'plate builder', 'meal macros'],
+  },
+  {
+    id: 'nutrition-label',
+    name: 'Nutrition Label Calculator',
+    shortName: 'Label Calc',
+    path: '/nutrition-label-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Scale packaged food label nutrients accurately for any portion size eaten.',
+    keywords: ['nutrition label', 'serving size', 'percent daily value', 'packaged food'],
+  },
+  {
+    id: 'recipe-nutrition',
+    name: 'Recipe Nutrition Calculator',
+    shortName: 'Recipe Calc',
+    path: '/recipe-nutrition-calculator',
+    category: 'Nutrition & Macros',
+    description: 'Add recipe ingredients and divide by servings to get per-serving nutrition facts.',
+    keywords: ['recipe nutrition', 'ingredients', 'per serving', 'cooking'],
+  },
+
+  // Converters & Planning (6)
+  {
     id: 'weight-converter',
     name: 'Weight Converter',
     shortName: 'Weight Conv.',
@@ -126,25 +223,6 @@ export const CALCULATORS: CalculatorMeta[] = [
     description: 'Calculate exact chronological age in years, months, days, and days until next birthday.',
     keywords: ['age calculator', 'birthday', 'chronological age', 'exact age'],
   },
-
-  {
-    id: 'ffmi',
-    name: 'FFMI Calculator',
-    shortName: 'FFMI',
-    path: '/ffmi-calculator',
-    category: 'Body Metrics',
-    description: 'Calculate Fat-Free Mass Index and height-normalized FFMI.',
-    keywords: ['ffmi', 'fat free mass index', 'muscle mass'],
-  },
-  {
-    id: 'rhr',
-    name: 'Resting Heart Rate Guide',
-    shortName: 'Resting HR',
-    path: '/resting-heart-rate',
-    category: 'Body Metrics',
-    description: 'Interpret resting heart rate context and estimate approximate heart rate training zones.',
-    keywords: ['resting heart rate', 'rhr', 'bpm', 'heart rate zones', 'pulse'],
-  },
   {
     id: 'body-measurements',
     name: 'Body Measurement Tracker',
@@ -154,47 +232,6 @@ export const CALCULATORS: CalculatorMeta[] = [
     description: 'Log waist, hip, neck, chest, arm, and thigh measurements privately over time.',
     keywords: ['body measurements', 'tracker', 'waist', 'circumference', 'progress'],
   },
-  // Nutrition Calculators (10)
-  {
-    id: 'macro',
-    name: 'Macro Calculator',
-    shortName: 'Macros',
-    path: '/macro-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Compute protein, carbohydrate, and fat targets with balanced, low-carb, high-protein, or custom splits.',
-    featured: true,
-    keywords: ['macro', 'macronutrient', 'protein', 'carbs', 'fat', 'custom split'],
-  },
-  {
-    id: 'protein',
-    name: 'Protein Calculator',
-    shortName: 'Protein',
-    path: '/protein-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Estimate daily protein ranges based on body weight, activity, and general fitness goals.',
-    keywords: ['protein', 'grams per kg', 'amino acids', 'muscle'],
-  },
-
-  {
-    id: 'fiber',
-    name: 'Fiber Calculator',
-    shortName: 'Fiber',
-    path: '/fiber-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Calculate guideline fiber targets based on daily calorie intake (14 g per 1,000 kcal).',
-    keywords: ['fiber', 'dietary fiber', 'digestion', 'whole foods'],
-  },
-  {
-    id: 'water-intake',
-    name: 'Water Intake Calculator',
-    shortName: 'Water Intake',
-    path: '/water-intake-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Estimate daily fluid needs adjusted for body weight, exercise, and climate.',
-    featured: true,
-    keywords: ['water', 'hydration', 'liters', 'ounces', 'fluid'],
-  },
-
   {
     id: 'food-energy-converter',
     name: 'Food Energy Converter',
@@ -205,34 +242,6 @@ export const CALCULATORS: CalculatorMeta[] = [
     keywords: ['kcal', 'kj', 'kilojoules', 'energy converter'],
   },
   {
-    id: 'exercise-calorie',
-    name: 'Exercise Calorie Calculator',
-    shortName: 'Exercise Burn',
-    path: '/exercise-calorie-calculator',
-    category: 'Calorie & Energy',
-    description: 'Estimate approximate workout energy burn using MET values, duration, and weight.',
-    keywords: ['exercise calories', 'met', 'workout burn', 'running', 'walking'],
-  },
-
-  {
-    id: 'meal-calorie',
-    name: 'Meal Calorie Calculator',
-    shortName: 'Meal Calories',
-    path: '/meal-calorie-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Combine multiple foods from the database to inspect total meal calories and macros.',
-    keywords: ['meal calorie', 'plate builder', 'meal macros'],
-  },
-  {
-    id: 'nutrition-label',
-    name: 'Nutrition Label Calculator',
-    shortName: 'Label Calc',
-    path: '/nutrition-label-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Scale packaged food label nutrients accurately for any portion size eaten.',
-    keywords: ['nutrition label', 'serving size', 'percent daily value', 'packaged food'],
-  },
-  {
     id: 'serving-size',
     name: 'Serving Size Calculator',
     shortName: 'Serving Size',
@@ -240,15 +249,6 @@ export const CALCULATORS: CalculatorMeta[] = [
     category: 'Converters & Planning',
     description: 'Convert nutrition values between raw weights, cooked portions, cups, and spoons.',
     keywords: ['serving size', 'portion converter', 'grams', 'cups'],
-  },
-  {
-    id: 'recipe-nutrition',
-    name: 'Recipe Nutrition Calculator',
-    shortName: 'Recipe Calc',
-    path: '/recipe-nutrition-calculator',
-    category: 'Nutrition & Macros',
-    description: 'Add recipe ingredients and divide by servings to get per-serving nutrition facts.',
-    keywords: ['recipe nutrition', 'ingredients', 'per serving', 'cooking'],
   },
 ];
 

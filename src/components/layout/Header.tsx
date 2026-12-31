@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { EXERCISE_LIBRARY } from '../../data/exerciseLibrary';
 
 interface NavDropdownItem {
   label: string;
@@ -25,10 +26,10 @@ const PRIMARY_NAV: NavItem[] = [
     to: '/food-calorie-calculator',
     matchPaths: ['/food-calorie-calculator', '/food-diary', '/daily-nutrition', '/water-intake-calculator', '/macro-calculator'],
     children: [
-      { label: 'Daily Nutrient Targets', to: '/daily-nutrition', description: 'Macros, 13 vitamins, 14 minerals & diary sync' },
-      { label: 'Water Intake Calculator', to: '/water-intake-calculator', description: 'Personalized hydration estimate & daily tracker' },
       { label: 'Food Database', to: '/food-calorie-calculator', description: 'Browse Indian & international foods' },
       { label: 'Food Diary', to: '/food-diary', description: 'Log daily meals and saved plates' },
+      { label: 'Daily Nutrient Targets', to: '/daily-nutrition', description: 'Macros, 13 vitamins, 14 minerals & diary sync' },
+      { label: 'Water Intake Calculator', to: '/water-intake-calculator', description: 'Personalized hydration estimate & daily tracker' },
       { label: 'Macro Calculator', to: '/macro-calculator', description: 'Protein, carbs, and fat targets' },
     ],
   },
@@ -37,8 +38,8 @@ const PRIMARY_NAV: NavItem[] = [
     to: '/fitness',
     matchPaths: ['/fitness', '/exercise-library', '/exercise-calorie-calculator'],
     children: [
-      { label: 'Exercise Library', to: '/exercise-library', description: '27 guided exercises with MET estimates' },
       { label: 'Fitness Tracker', to: '/fitness', description: 'Log workouts & weekly active minutes' },
+      { label: 'Exercise Library', to: '/exercise-library', description: `${EXERCISE_LIBRARY.length} guided exercises with MET estimates` },
       { label: 'Exercise Calorie Calculator', to: '/exercise-calorie-calculator', description: 'Quick workout burn estimate' },
     ],
   },
@@ -59,10 +60,10 @@ const DRAWER_SECTIONS: Array<{
     label: 'Nutrition',
     to: '/food-calorie-calculator',
     subLinks: [
-      { label: 'Daily Nutrient Targets', to: '/daily-nutrition' },
-      { label: 'Water Intake Calculator', to: '/water-intake-calculator' },
       { label: 'Food Database', to: '/food-calorie-calculator' },
       { label: 'Daily Food Diary', to: '/food-diary' },
+      { label: 'Daily Nutrient Targets', to: '/daily-nutrition' },
+      { label: 'Water Intake Calculator', to: '/water-intake-calculator' },
       { label: 'Macro Calculator', to: '/macro-calculator' },
     ],
   },
@@ -70,8 +71,8 @@ const DRAWER_SECTIONS: Array<{
     label: 'Fitness',
     to: '/fitness',
     subLinks: [
-      { label: 'Exercise Library', to: '/exercise-library' },
       { label: 'Fitness Tracker', to: '/fitness' },
+      { label: 'Exercise Library', to: '/exercise-library' },
       { label: 'Exercise Calorie Calculator', to: '/exercise-calorie-calculator' },
     ],
   },

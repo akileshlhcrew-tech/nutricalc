@@ -17,6 +17,7 @@ import {
   aggregateDailySaturatedFat,
   calculateDailyNutrientRequirements,
   getFoodRecommendations,
+  mapActivityToIcmrWorkTier,
   type ResolvedMicronutrient,
 } from '../utils/nutrientRequirements';
 import { cmToFtIn, ftInToCm, kgToLbs, lbsToKg, round } from '../utils/formulas';
@@ -248,7 +249,7 @@ export function DailyNutritionPage() {
     const recs = getFoodRecommendations(
       item.meta.key,
       allFoods,
-      profile.dietaryPreference ?? 'other',
+      'other',
       4
     );
 
@@ -447,7 +448,10 @@ export function DailyNutritionPage() {
                 <ul className="space-y-1">
                   {recs.map(({ food, amount }) => (
                     <li key={food.id} className="flex items-center justify-between gap-2 rounded bg-slate-50 dark:bg-[#0B1120] px-2 py-1">
-                      <span className="truncate">{food.name}</span>
+                      <span className="truncate">
+                        {food.name}{' '}
+                        <span className="text-[10px] text-slate-400">({food.isVegetarian ? 'Veg' : 'Non-Veg'})</span>
+                      </span>
                       <span className="font-mono tabular-nums text-[11px] text-emerald-700 dark:text-emerald-400 shrink-0">
                         {formatNum(amount, unit)} {unit} / srv
                       </span>
@@ -535,7 +539,16 @@ export function DailyNutritionPage() {
             <div>
               <h2 className="text-base font-semibold text-[#0F172A] dark:text-white">Personalized Profile Inputs</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Active life stage: <strong className="text-slate-800 dark:text-slate-200">{LIFE_STAGE_LABELS[plan.lifeStage]}</strong> · Changes save automatically in your browser.
+                Active life stage: <strong className="text-slate-800 dark:text-slate-200">{LIFE_STAGE_LABELS[plan.lifeStage]}</strong>
+                {plan.standardRequested === 'icmr_nin' && (
+                  <>
+                    {' '}· Work tier (from Calorie/TDEE):{' '}
+                    <strong className="text-slate-800 dark:text-slate-200 capitalize">
+                      {mapActivityToIcmrWorkTier(profile.activityLevel)}
+                    </strong>
+                  </>
+                )}{' '}
+                · Changes save automatically in your browser.
               </p>
             </div>
             <SegmentedToggle

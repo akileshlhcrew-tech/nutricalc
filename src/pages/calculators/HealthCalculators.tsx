@@ -31,7 +31,7 @@ import { Button, Card, EmptyState, Input, SafetyNotice, SegmentedToggle, Select 
 import { CalculatorShell } from '../../components/calculators/CalculatorShell';
 import type { ActivityLevel, Sex, UnitSystem } from '../../types';
 
-// 2. BMR Calculator
+// 1. BMR Calculator
 export function BmrCalculatorPage() {
   const { profile } = useApp();
   const [unit, setUnit] = useState<UnitSystem>(profile.unitSystem);
@@ -103,7 +103,7 @@ export function BmrCalculatorPage() {
   );
 }
 
-// 3. TDEE Calculator (includes BMR, Thermic Effect of Food & Activity Breakdown)
+// 2. TDEE Calculator (includes BMR, Thermic Effect of Food & Activity Breakdown)
 export function TdeeCalculatorPage() {
   const { profile, updateProfile, showToast } = useApp();
   const [bmrOverride, setBmrOverride] = useState(String(Math.round(calcBmrMifflin(profile.weightKg, profile.heightCm, profile.age, profile.sex))));
@@ -178,7 +178,7 @@ export function TdeeCalculatorPage() {
   );
 }
 
-// 4. Ideal Weight Calculator
+// 3. Ideal Weight Calculator
 export function IdealWeightCalculatorPage() {
   const { profile } = useApp();
   const [unit, setUnit] = useState<UnitSystem>(profile.unitSystem);
@@ -237,7 +237,7 @@ export function IdealWeightCalculatorPage() {
   );
 }
 
-// 5. US Navy Body Fat Calculator
+// 4. US Navy Body Fat Calculator
 export function BodyFatCalculatorPage() {
   const { profile, updateProfile, showToast } = useApp();
   const [sex, setSex] = useState<Sex>(profile.sex);
@@ -310,7 +310,7 @@ export function BodyFatCalculatorPage() {
   );
 }
 
-// 6. Lean Body Mass
+// 5. Lean Body Mass
 export function LeanBodyMassPage() {
   const { profile } = useApp();
   const [sex, setSex] = useState<Sex>(profile.sex);
@@ -351,7 +351,7 @@ export function LeanBodyMassPage() {
   );
 }
 
-// 7. WHtR
+// 6. WHtR
 export function WhtrPage() {
   const { profile } = useApp();
   const [waist, setWaist] = useState('82');
@@ -396,7 +396,7 @@ export function WhtrPage() {
   );
 }
 
-// 8. WHR
+// 7. WHR
 export function WhrPage() {
   const { profile } = useApp();
   const [sex, setSex] = useState<Sex>(profile.sex);
@@ -443,7 +443,7 @@ export function WhrPage() {
   );
 }
 
-// 9. BSA
+// 8. BSA
 export function BsaPage() {
   const { profile } = useApp();
   const [w, setW] = useState(String(round(profile.weightKg, 1)));
@@ -478,7 +478,7 @@ export function BsaPage() {
   );
 }
 
-// 10. Weight Converter
+// 9. Weight Converter
 export function WeightConverterPage() {
   const [val, setVal] = useState('72');
   const [from, setFrom] = useState<'kg' | 'lb' | 'st' | 'g' | 'oz'>('kg');
@@ -526,7 +526,7 @@ export function WeightConverterPage() {
   );
 }
 
-// 11. Height Converter
+// 10. Height Converter
 export function HeightConverterPage() {
   const [cm, setCm] = useState('175');
   const [ft, setFt] = useState('5');
@@ -572,7 +572,7 @@ export function HeightConverterPage() {
   );
 }
 
-// 12. Age Calculator
+// 11. Age Calculator
 export function AgeCalculatorPage() {
   const [dob, setDob] = useState('1997-06-15');
   const [ref, setRef] = useState(todayIso());
@@ -619,7 +619,7 @@ export function AgeCalculatorPage() {
 
 
 
-// 14. FFMI Calculator
+// 12. FFMI Calculator
 export function FfmiPage() {
   const { profile } = useApp();
   const [w, setW] = useState(String(round(profile.weightKg, 1)));
@@ -657,7 +657,7 @@ export function FfmiPage() {
   );
 }
 
-// 15. Resting Heart Rate Guide
+// 13. Resting Heart Rate Guide
 export function RestingHeartRatePage() {
   const { profile } = useApp();
   const [age, setAge] = useState(String(profile.age));
@@ -719,7 +719,7 @@ export function RestingHeartRatePage() {
   );
 }
 
-// 16. Body Measurement Tracker
+// 14. Body Measurement Tracker
 export function BodyMeasurementsPage() {
   const { measurements, addMeasurement, deleteMeasurement, showToast } = useApp();
   const [date, setDate] = useState(todayIso());
@@ -739,12 +739,12 @@ export function BodyMeasurementsPage() {
     }
     addMeasurement({
       date,
-      waistCm: Number(waist) || 0,
-      hipCm: Number(hip) || 0,
-      neckCm: Number(neck) || 0,
-      chestCm: Number(chest) || undefined,
-      armCm: Number(arm) || undefined,
-      thighCm: Number(thigh) || undefined,
+      waistCm: Math.max(0, Number(waist) || 0),
+      hipCm: Math.max(0, Number(hip) || 0),
+      neckCm: Math.max(0, Number(neck) || 0),
+      chestCm: Number(chest) > 0 ? Number(chest) : undefined,
+      armCm: Number(arm) > 0 ? Number(arm) : undefined,
+      thighCm: Number(thigh) > 0 ? Number(thigh) : undefined,
       notes: notes.trim(),
     });
     setWaist('');
@@ -802,17 +802,24 @@ export function BodyMeasurementsPage() {
                     <th className="py-2 px-2 text-right">Hip</th>
                     <th className="py-2 px-2 text-right">Neck</th>
                     <th className="py-2 px-2 text-right">Chest</th>
+                    <th className="py-2 px-2 text-right">Arm</th>
+                    <th className="py-2 px-2 text-right">Thigh</th>
                     <th className="py-2 pl-2"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {measurements.map((m) => (
                     <tr key={m.id}>
-                      <td className="py-2.5 pr-3 font-mono text-xs">{m.date}</td>
+                      <td className="py-2.5 pr-3">
+                        <span className="font-mono text-xs">{m.date}</span>
+                        {m.notes && <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">{m.notes}</p>}
+                      </td>
                       <td className="py-2.5 px-2 text-right font-mono tabular-nums">{m.waistCm || '—'}</td>
                       <td className="py-2.5 px-2 text-right font-mono tabular-nums">{m.hipCm || '—'}</td>
                       <td className="py-2.5 px-2 text-right font-mono tabular-nums">{m.neckCm || '—'}</td>
                       <td className="py-2.5 px-2 text-right font-mono tabular-nums">{m.chestCm ?? '—'}</td>
+                      <td className="py-2.5 px-2 text-right font-mono tabular-nums">{m.armCm ?? '—'}</td>
+                      <td className="py-2.5 px-2 text-right font-mono tabular-nums">{m.thighCm ?? '—'}</td>
                       <td className="py-2.5 pl-2 text-right">
                         <button type="button" onClick={() => deleteMeasurement(m.id)} aria-label="Delete measurement" className="text-slate-400 hover:text-rose-600 cursor-pointer">
                           <Trash2 className="w-4 h-4" />

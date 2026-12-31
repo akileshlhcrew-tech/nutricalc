@@ -438,8 +438,8 @@ export function HomePage() {
           >
             <div className="sm:w-48 h-44 sm:h-auto shrink-0 overflow-hidden">
               <SafeImage
-                src="/src/assets/images/meal_prep_indian_global_1798615688630.jpg"
-                alt="Balanced Indian meal prep bowls with dal, rice, roti, paneer, and spinach"
+                src={SITE_IMAGES.mealPrepIndianGlobal.src}
+                alt={SITE_IMAGES.mealPrepIndianGlobal.alt}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -458,8 +458,8 @@ export function HomePage() {
           >
             <div className="sm:w-48 h-44 sm:h-auto shrink-0 overflow-hidden">
               <SafeImage
-                src="/src/assets/images/fitness_morning_run_1798615689395.jpg"
-                alt="Runner jogging along a tree-lined waterfront path at morning blue hour"
+                src={SITE_IMAGES.fitnessMorningRun.src}
+                alt={SITE_IMAGES.fitnessMorningRun.alt}
                 className="w-full h-full object-cover"
               />
             </div>

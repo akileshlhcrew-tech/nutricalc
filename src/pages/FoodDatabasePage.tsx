@@ -13,7 +13,7 @@ export function NutritionSubNav({ active }: { active: 'database' | 'diary' | 'da
   const tabs = [
     { id: 'database', label: 'Food Database', to: '/food-calorie-calculator' },
     { id: 'diary', label: 'Food Diary', to: '/food-diary' },
-    { id: 'daily', label: 'Daily Nutrients', to: '/daily-nutrition' },
+    { id: 'daily', label: 'Daily Nutrient Targets', to: '/daily-nutrition' },
     { id: 'water', label: 'Water Intake Calculator', to: '/water-intake-calculator' },
     { id: 'macros', label: 'Macro Calculator', to: '/macro-calculator' },
   ];
@@ -239,8 +239,26 @@ export function FoodDatabasePage() {
         </Card>
       )}
 
-      {/* Results Table */}
-      <Card className="mt-6 p-0 md:p-0 overflow-hidden">
+      {/* Count + Results Table */}
+      <div className="mt-6 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <span>
+          Showing <strong className="text-slate-900 dark:text-white">{filtered.length}</strong> of {allFoods.length} foods
+        </span>
+        {(query || category !== 'All' || filterMode !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setCategory('All');
+              setFilterMode('all');
+            }}
+            className="text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer font-medium"
+          >
+            Reset filters
+          </button>
+        )}
+      </div>
+      <Card className="mt-2 p-0 md:p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
