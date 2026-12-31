@@ -14,10 +14,8 @@ import {
   calcBmi,
   calcBmrMifflin,
   calcHealthyWeightRangeKg,
-  calcHydrationNeeds,
   calcIdealWeightKg,
   calcTdee,
-  classifyBmi,
   round,
   type HydrationScheduleSlot,
 } from './formulas';
@@ -38,26 +36,43 @@ export const SUPPORTED_COUNTRIES: Array<{
   standardLabel: string;
   regionNote: string;
 }> = [
-  { name: 'India', standard: 'icmr_nin', standardLabel: 'ICMR-NIN 2020 (India)', regionNote: 'Uses official ICMR-NIN 2020 RDA/EAR/AI tables (sedentary work tier where applicable) and notes Asian-Indian BMI screening cut-offs alongside WHO.' },
+  { name: 'India', standard: 'icmr_nin', standardLabel: 'ICMR-NIN 2020 (India)', regionNote: 'Uses official ICMR-NIN 2020 RDA/EAR/AI tables (sedentary work tier baseline where specified). Tolerable Upper Intake Levels (ULs) are cross-referenced from NASEM/NIH ODS where ICMR-NIN 2020 does not publish a separate UL. Asian-Indian BMI screening cut-offs (Misra et al., 2009) are shown alongside WHO.' },
   { name: 'United States', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI', regionNote: 'Uses official NASEM Dietary Reference Intakes published via NIH Office of Dietary Supplements.' },
   { name: 'Canada', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI', regionNote: 'Uses official NASEM Dietary Reference Intakes (joint U.S.–Canada reference framework).' },
   { name: 'United Kingdom', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Country-specific UK SACN tables are not bundled; NASEM / NIH ODS DRI is displayed as an international scientific reference.' },
   { name: 'Australia', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Country-specific NHMRC NRV tables are not bundled; NASEM / NIH ODS DRI is displayed as an international scientific reference.' },
-  { name: 'Singapore', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; Asian-adult BMI screening context is also noted.' },
-  { name: 'Malaysia', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; Asian-adult BMI screening context is also noted.' },
-  { name: 'Sri Lanka', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; South Asian BMI screening context is also noted.' },
+  { name: 'Singapore', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; Asian BMI screening context is also shown alongside WHO.' },
+  { name: 'Malaysia', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; Asian BMI screening context is also shown alongside WHO.' },
+  { name: 'Sri Lanka', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; South Asian / Asian-Indian BMI screening context is also shown alongside WHO.' },
   { name: 'United Arab Emirates', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference.' },
   { name: 'Germany', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference.' },
   { name: 'France', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference.' },
-  { name: 'Japan', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; Asian-adult BMI screening context is also noted.' },
+  { name: 'Japan', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international reference; Asian BMI screening context is also shown alongside WHO.' },
   { name: 'Other', standard: 'nasem_dri', standardLabel: 'NASEM / NIH ODS DRI (International Ref.)', regionNote: 'Uses NASEM / NIH ODS DRI as an international scientific reference.' },
 ];
 
 const ASIAN_BMI_COUNTRIES = new Set(['India', 'Singapore', 'Malaysia', 'Sri Lanka', 'Japan']);
 
+export interface AsianBmiScreening {
+  category: string;
+  rangeLabel: string;
+  severity: 'good' | 'warning' | 'alert';
+  standardName: string;
+  explanation: string;
+}
+
+export type MacroBasisType =
+  | 'Calculated Estimate'
+  | 'Official RDA'
+  | 'Official AI'
+  | 'Official CDRR'
+  | 'Safe Intake'
+  | 'WHO Guideline';
+
 export interface MacroTargetRow {
   key: string;
   label: string;
+  basisType: MacroBasisType;
   target: string;
   unit: string;
   range: string;
@@ -71,12 +86,15 @@ export interface AdvancedMicronutrientRow {
   stageValue: NutrientStageValue | null;
   isUnavailable: boolean;
   ulClassification: 'None established' | 'Total intake UL' | 'Supplemental / synthetic form UL' | 'CDRR / Sodium limit' | 'Data unavailable';
+  ulSourceNote: string | null;
+  displayConversionNote: string | null;
   tableRef: string;
 }
 
 export interface ActivityGuideline {
   ageBracket: string;
   stepsRangeText: string;
+  stepsLabel: string;
   stepsNote: string;
   walkingDurationText: string;
   weeklyAerobicTarget: string;
@@ -131,6 +149,7 @@ export interface AdvancedHealthReport {
     bmiClassification: string;
     bmiSeverity: 'info' | 'good' | 'warning' | 'alert';
     bmiDescription: string;
+    asianBmi: AsianBmiScreening | null;
     asianBmiNote: string | null;
     healthyRangeKg: { minKg: number; maxKg: number } | null;
     weightStatusNote: string;
@@ -169,6 +188,7 @@ export interface AdvancedHealthReport {
     sodiumLimitMg: number;
     rows: MacroTargetRow[];
     macroSplit: Array<{ name: string; grams: number; calories: number; pct: number; color: string }>;
+    consistencyNote: string;
   };
 
   vitamins: AdvancedMicronutrientRow[];
@@ -179,19 +199,21 @@ export interface AdvancedHealthReport {
     mineralsAvailable: number;
     mineralsTotal: number;
   };
+  ulDisclosureNote: string;
 
   hydration: {
+    lifeStageLabel: string;
     totalWaterLiters: number;
     totalWaterMl: number;
     drinkingWaterLiters: number;
     drinkingWaterMl: number;
     foodWaterLiters: number;
     foodWaterMl: number;
-    rangeLowLiters: number;
-    rangeHighLiters: number;
     glassesApprox250: number;
+    observedFoodPctApprox: number;
     ageNote: string | null;
     methodologyNote: string;
+    sourceUrl: string;
     schedule: HydrationScheduleSlot[];
   };
 
@@ -213,6 +235,209 @@ const NUTRIENT_META_MAP = new Map<MicronutrientKey, NutrientMetadata>(
   NUTRIENT_REFERENCES.map((n) => [n.key, n])
 );
 
+function classifyWhoAdultBmi(bmi: number): {
+  label: string;
+  severity: 'info' | 'good' | 'warning' | 'alert';
+  description: string;
+} {
+  if (bmi < 16) {
+    return {
+      label: 'Severe thinness',
+      severity: 'alert',
+      description: 'WHO International Standard: severely below 18.5 kg/m². Medical evaluation is recommended.',
+    };
+  }
+  if (bmi < 18.5) {
+    return {
+      label: 'Underweight',
+      severity: 'warning',
+      description: 'WHO International Standard: below 18.5 kg/m².',
+    };
+  }
+  if (bmi < 25) {
+    return {
+      label: 'Normal weight',
+      severity: 'good',
+      description: 'WHO International Standard: within 18.5–24.9 kg/m².',
+    };
+  }
+  if (bmi < 30) {
+    return {
+      label: 'Overweight',
+      severity: 'warning',
+      description: 'WHO International Standard: 25.0–29.9 kg/m². BMI does not separate muscle from body fat.',
+    };
+  }
+  if (bmi < 35) {
+    return {
+      label: 'Obesity Class I',
+      severity: 'alert',
+      description: 'WHO International Standard: 30.0–34.9 kg/m².',
+    };
+  }
+  if (bmi < 40) {
+    return {
+      label: 'Obesity Class II',
+      severity: 'alert',
+      description: 'WHO International Standard: 35.0–39.9 kg/m².',
+    };
+  }
+  return {
+    label: 'Obesity Class III',
+    severity: 'alert',
+    description: 'WHO International Standard: ≥ 40.0 kg/m².',
+  };
+}
+
+function classifyAsianIndianBmi(bmi: number): AsianBmiScreening {
+  const standardName = 'Asian-Indian Consensus (Misra et al., JAPI 2009)';
+  const explanation =
+    'This is a separate population screening standard — not a contradictory measurement. South/East Asian populations typically carry higher body fat and visceral adiposity at lower BMIs, raising cardiometabolic risk earlier than WHO global cut-offs.';
+
+  if (bmi < 18.5) {
+    return {
+      category: 'Underweight',
+      rangeLabel: '< 18.5 kg/m²',
+      severity: 'warning',
+      standardName,
+      explanation,
+    };
+  }
+  if (bmi < 23.0) {
+    return {
+      category: 'Normal weight',
+      rangeLabel: '18.5–22.9 kg/m²',
+      severity: 'good',
+      standardName,
+      explanation,
+    };
+  }
+  if (bmi < 25.0) {
+    return {
+      category: 'Increased risk / Overweight screening category',
+      rangeLabel: '23.0–24.9 kg/m²',
+      severity: 'warning',
+      standardName,
+      explanation,
+    };
+  }
+  return {
+    category: 'Obese',
+    rangeLabel: '≥ 25.0 kg/m²',
+    severity: 'alert',
+    standardName,
+    explanation,
+  };
+}
+
+/**
+ * Exact official NASEM / IOM (2005) Adequate Intakes (AIs) for Total Water and Total Beverages.
+ * Source: Dietary Reference Intakes for Water, Potassium, Sodium, Chloride, and Sulfate
+ * (National Academies Press, 2005, Catalog #10925).
+ * No arbitrary weight slopes or sedentary deductions are applied.
+ */
+function lookupOfficialNasemWaterAi(age: number, sex: Sex): {
+  lifeStageLabel: string;
+  totalLiters: number;
+  beveragesLiters: number;
+  ageNote: string | null;
+} {
+  if (age <= 8) {
+    return {
+      lifeStageLabel: 'Children (4–8 yrs)',
+      totalLiters: 1.7,
+      beveragesLiters: 1.2,
+      ageNote: 'Official NASEM/IOM AI for children ages 4–8 (both sexes). Actual fluid needs vary with growth, play, and heat.',
+    };
+  }
+  if (age <= 13) {
+    return sex === 'male'
+      ? {
+          lifeStageLabel: 'Boys (9–13 yrs)',
+          totalLiters: 2.4,
+          beveragesLiters: 1.8,
+          ageNote: 'Official NASEM/IOM AI for boys ages 9–13. Actual fluid needs vary with growth, sports, and heat.',
+        }
+      : {
+          lifeStageLabel: 'Girls (9–13 yrs)',
+          totalLiters: 2.1,
+          beveragesLiters: 1.6,
+          ageNote: 'Official NASEM/IOM AI for girls ages 9–13. Actual fluid needs vary with growth, sports, and heat.',
+        };
+  }
+  if (age <= 18) {
+    return sex === 'male'
+      ? {
+          lifeStageLabel: 'Boys (14–18 yrs)',
+          totalLiters: 3.3,
+          beveragesLiters: 2.6,
+          ageNote: 'Official NASEM/IOM AI for adolescent boys ages 14–18. Needs increase during physical activity or hot weather.',
+        }
+      : {
+          lifeStageLabel: 'Girls (14–18 yrs)',
+          totalLiters: 2.3,
+          beveragesLiters: 1.8,
+          ageNote: 'Official NASEM/IOM AI for adolescent girls ages 14–18. Needs increase during physical activity or hot weather.',
+        };
+  }
+  return sex === 'male'
+    ? {
+        lifeStageLabel: 'Adult Men (19+ yrs)',
+        totalLiters: 3.7,
+        beveragesLiters: 3.0,
+        ageNote:
+          age >= 51
+            ? 'Official NASEM/IOM AI for adult men (19+). Thirst sensation often becomes less noticeable after age 50; sip steadily unless a clinician has set fluid limits.'
+            : null,
+      }
+    : {
+        lifeStageLabel: 'Adult Women (19+ yrs)',
+        totalLiters: 2.7,
+        beveragesLiters: 2.2,
+        ageNote:
+          age >= 51
+            ? 'Official NASEM/IOM AI for adult women (19+). Thirst sensation often becomes less noticeable after age 50; sip steadily unless a clinician has set fluid limits.'
+            : null,
+      };
+}
+
+function buildIllustrativeBeverageSchedule(beveragesMl: number): HydrationScheduleSlot[] {
+  const weights: Array<{ time: string; label: string; pct: number }> = [
+    { time: '07:30', label: 'Morning after waking', pct: 0.16 },
+    { time: '10:30', label: 'Mid-morning sip', pct: 0.16 },
+    { time: '13:00', label: 'With lunch (water / buttermilk)', pct: 0.18 },
+    { time: '16:00', label: 'Afternoon refresh', pct: 0.18 },
+    { time: '19:30', label: 'With dinner', pct: 0.18 },
+    { time: '21:00', label: 'Light evening sip', pct: 0.14 },
+  ];
+  const slots: HydrationScheduleSlot[] = [];
+  let runningTotal = 0;
+  weights.forEach((w, idx) => {
+    if (idx === weights.length - 1) {
+      slots.push({ time: w.time, label: w.label, amountMl: Math.max(100, beveragesMl - runningTotal) });
+    } else {
+      const amountMl = Math.max(100, Math.round((beveragesMl * w.pct) / 50) * 50);
+      runningTotal += amountMl;
+      slots.push({ time: w.time, label: w.label, amountMl });
+    }
+  });
+  return slots;
+}
+
+function getProteinRdaPerKg(age: number, sex: Sex, standard: NutrientStandard): number {
+  if (standard === 'icmr_nin') {
+    if (age <= 6) return 0.87;
+    if (age <= 9) return 0.92;
+    if (age <= 12) return sex === 'male' ? 0.91 : 0.9;
+    if (age <= 15) return sex === 'male' ? 0.89 : 0.87;
+    if (age <= 18) return sex === 'male' ? 0.86 : 0.83;
+    return 0.83;
+  }
+  if (age <= 13) return 0.95;
+  if (age <= 18) return 0.85;
+  return 0.8;
+}
+
 function classifyUl(
   stageValue: NutrientStageValue | null,
   isUnavailable: boolean,
@@ -232,6 +457,20 @@ function classifyUl(
   return 'Total intake UL';
 }
 
+function getNutrientConversionNote(meta: NutrientMetadata, sv: NutrientStageValue | null): string | null {
+  if (!sv) return null;
+  if (meta.key === 'vitamin_d') {
+    const targetMcg = round(sv.target / 40, 1);
+    const earMcg = sv.ear !== undefined ? `, EAR ${round(sv.ear / 40, 1)} mcg` : '';
+    const ulMcg = sv.ul !== undefined ? `, UL ${round(sv.ul / 40, 1)} mcg` : '';
+    return `1 mcg = 40 IU -> Target ${targetMcg} mcg${earMcg}${ulMcg}`;
+  }
+  if (meta.key === 'magnesium' && sv.ul !== undefined) {
+    return 'UL applies ONLY to non-food supplemental/pharmacologic magnesium — does NOT restrict naturally occurring food magnesium.';
+  }
+  return null;
+}
+
 function getNutrientTableRef(meta: NutrientMetadata, standard: NutrientStandard): string {
   if (standard === 'icmr_nin') {
     if (meta.icmrNin2020ByWorkTier) {
@@ -239,17 +478,13 @@ function getNutrientTableRef(meta: NutrientMetadata, standard: NutrientStandard)
     }
     return 'ICMR-NIN 2020, Nutrient Requirements for Indians (Summary Tables)';
   }
+  if (meta.key === 'sodium' || meta.key === 'potassium') {
+    return 'NASEM DRI for Sodium & Potassium (2019) & NIH ODS Fact Sheet';
+  }
   if (meta.group === 'vitamin') {
     return 'NASEM DRI Tables & NIH ODS Health Professional Fact Sheet';
   }
-  return 'NASEM DRI Tables (incl. 2019 Sodium/Potassium) & NIH ODS Fact Sheet';
-}
-
-function getAsianBmiCategory(bmi: number): string {
-  if (bmi < 18.5) return 'Underweight (< 18.5 kg/m²)';
-  if (bmi < 23.0) return 'Normal (18.5–22.9 kg/m²)';
-  if (bmi < 25.0) return 'Overweight (23.0–24.9 kg/m²)';
-  return 'Obese (≥ 25.0 kg/m²)';
+  return 'NASEM DRI Tables & NIH ODS Health Professional Fact Sheet';
 }
 
 function buildActivityGuideline(age: number): ActivityGuideline {
@@ -257,8 +492,9 @@ function buildActivityGuideline(age: number): ActivityGuideline {
     return {
       ageBracket: 'Children & Adolescents (5–17 years)',
       stepsRangeText: 'No mandatory universal step target',
+      stepsLabel: 'Research Context (Not Compulsory)',
       stepsNote:
-        'WHO does not prescribe a compulsory daily step count for youth. Studies observe broad health benefits across active play, walking, and school sports; 10,000 steps is not a fixed medical rule.',
+        'WHO does not prescribe a compulsory daily step count for youth. Health benefits accumulate through active play, walking, and sports; 10,000 steps is not a fixed medical requirement.',
       walkingDurationText: '45–60 min/day cumulative active play or brisk walking (may be broken into shorter bouts)',
       weeklyAerobicTarget: 'Average 60 min/day of moderate-to-vigorous aerobic activity across the week',
       moderateMinutesMin: 420,
@@ -274,9 +510,10 @@ function buildActivityGuideline(age: number): ActivityGuideline {
   if (age >= 65) {
     return {
       ageBracket: 'Older Adults (65+ years)',
-      stepsRangeText: '~6,000–8,000 steps/day (evidence-based range, not compulsory)',
+      stepsRangeText: '~6,000–8,000 steps/day (research-based range, not compulsory)',
+      stepsLabel: 'Research-Based Reference Range (Not Compulsory)',
       stepsNote:
-        'A pooled analysis in The Lancet Public Health (Paluch et al., 2022) observed mortality-risk benefits leveling off around 6,000–8,000 steps/day for adults aged 60+. Even 3,000–4,500 steps/day improves health compared with sedentary habits.',
+        'WHO does not prescribe a mandatory step count. A pooled meta-analysis in The Lancet Public Health (Paluch et al., 2022) observed mortality-risk benefits leveling off around 6,000–8,000 steps/day for adults aged 60+. Even 3,000–4,500 steps/day shows measurable benefit over sedentary habits.',
       walkingDurationText: '20–45 min/day brisk or comfortable walking (~100 steps/min is moderate for many adults; pace varies)',
       weeklyAerobicTarget: '150–300 min/week moderate aerobic activity (or 75–150 min vigorous, or equivalent combination)',
       moderateMinutesMin: 150,
@@ -285,15 +522,16 @@ function buildActivityGuideline(age: number): ActivityGuideline {
       strengthGuidance: 'Muscle-strengthening involving all major muscle groups ≥ 2 days/week, plus multicomponent functional balance & strength training ≥ 3 days/week to help prevent falls.',
       flexibilityGuidance: 'Daily gentle joint mobility, calf/hamstring/shoulder stretches, or chair yoga to preserve range of motion.',
       recoveryGuidance: 'Prioritize 2+ lighter recovery days weekly, steady hydration, and seated rests whenever needed.',
-      evidenceNote: 'WHO 2020 Guidelines (Older Adults) & Paluch et al., Lancet Public Health 2022.',
+      evidenceNote: 'WHO 2020 Official Guidelines (Older Adults) & Paluch et al., Lancet Public Health 2022 (step research).',
       sourceUrl: 'https://www.who.int/publications/i/item/9789240015128',
     };
   }
   return {
     ageBracket: 'Adults (18–64 years)',
-    stepsRangeText: '~7,000–10,000 steps/day (evidence-based range, not compulsory)',
+    stepsRangeText: '~7,000–10,000 steps/day (research-based range, not compulsory)',
+    stepsLabel: 'Research-Based Reference Range (Not Compulsory)',
     stepsNote:
-      'WHO does not make 10,000 steps/day compulsory. Pooled cohort evidence (Paluch et al., Lancet Public Health 2022) found meaningful health gains starting around 4,000–5,000 steps/day, with mortality-risk reductions plateauing roughly at 8,000–10,000 steps/day for adults under 60.',
+      'WHO does NOT mandate 10,000 steps/day. Pooled cohort research (Paluch et al., Lancet Public Health 2022) found meaningful benefits starting around 4,000–5,000 steps/day, with mortality-risk reductions plateauing roughly at 8,000–10,000 steps/day for adults under 60.',
     walkingDurationText: '25–45 min/day of brisk walking (~90–110 steps/min is a common moderate cadence; start shorter if new to exercise)',
     weeklyAerobicTarget: '150–300 min/week moderate-intensity aerobic activity (or 75–150 min vigorous, or equivalent mix)',
     moderateMinutesMin: 150,
@@ -301,8 +539,8 @@ function buildActivityGuideline(age: number): ActivityGuideline {
     vigorousMinutesText: '75–150 min/week vigorous-intensity activity (optional equivalent)',
     strengthGuidance: 'Muscle-strengthening exercises working all major muscle groups at moderate or greater intensity on ≥ 2 days/week.',
     flexibilityGuidance: 'Light stretching or mobility 2–3+ days/week, holding comfortable stretches 15–30 seconds without bouncing.',
-    recoveryGuidance: 'Schedule 1–2 active recovery or rest days each week and limit prolonged sitting with short standing/walk breaks.',
-    evidenceNote: 'WHO 2020 Guidelines (Adults 18–64) & Paluch et al., Lancet Public Health 2022.',
+    recoveryGuidance: 'Schedule 1–2 active recovery or rest days each week and break up prolonged sitting with short standing/walk breaks.',
+    evidenceNote: 'WHO 2020 Official Guidelines (Adults 18–64) & Paluch et al., Lancet Public Health 2022 (step research).',
     sourceUrl: 'https://www.who.int/publications/i/item/9789240015128',
   };
 }
@@ -373,8 +611,6 @@ function selectRecommendedFoods(): {
     return { food, regionTag, verifiedMicros };
   };
 
-  // Curated IDs strictly pulled from EXISTING FOOD_DATABASE — prioritising verified South Indian /
-  // Tamil Nadu, North Indian, and international staples across veg and non-veg.
   const vegIds = [
     // South Indian / Tamil Nadu
     'si-idli',
@@ -429,30 +665,10 @@ function selectRecommendedFoods(): {
     return out;
   };
 
-  let vegetarian = pick(vegIds, true);
-  let nonVegetarian = pick(nonVegIds, false);
-
-  // Fallback safeguard if any specific ID ever changes in FOOD_DATABASE
-  if (vegetarian.length < 10) {
-    const seen = new Set(vegetarian.map((r) => r.food.id));
-    for (const f of FOOD_DATABASE) {
-      if (f.isVegetarian && !seen.has(f.id)) {
-        vegetarian.push(toRow(f));
-        if (vegetarian.length >= 16) break;
-      }
-    }
-  }
-  if (nonVegetarian.length < 6) {
-    const seen = new Set(nonVegetarian.map((r) => r.food.id));
-    for (const f of FOOD_DATABASE) {
-      if (!f.isVegetarian && !seen.has(f.id)) {
-        nonVegetarian.push(toRow(f));
-        if (nonVegetarian.length >= 10) break;
-      }
-    }
-  }
-
-  return { vegetarian, nonVegetarian };
+  return {
+    vegetarian: pick(vegIds, true),
+    nonVegetarian: pick(nonVegIds, false),
+  };
 }
 
 export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): AdvancedHealthReport {
@@ -471,8 +687,6 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
   const lifeStage = resolveLifeStage(age, sex, false, false);
   const lifeStageLabel = LIFE_STAGE_LABELS[lifeStage];
 
-  // Build synthetic profile solely for reusing existing verified calculation engines
-  // with strictly disclosed sedentary baseline (activity not collected).
   const baselineProfile: UserProfile = {
     name: fullName,
     age,
@@ -484,9 +698,9 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
     unitSystem: 'metric',
     dailyCalorieTarget: 2000,
     macroTargets: {
-      proteinPct: 15, // within AMDR 10–35%
-      carbsPct: 55, // within AMDR 45–65%
-      fatPct: 30, // within AMDR 20–35% & WHO ≤30%
+      proteinPct: 15,
+      carbsPct: 55,
+      fatPct: 30,
       fiberGrams: 28,
     },
     fitnessWeeklyMinutesGoal: isMinor ? 420 : 150,
@@ -498,13 +712,16 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
     nutrientStandard: standardUsed,
   };
 
-  // 1. Body & Weight Analysis
+  // 1. Body & Weight Analysis (distinct WHO vs Asian-Indian screening standards)
   const bmi = round(calcBmi(weightKg, heightCm), 1);
-  const adultBmiClass = classifyBmi(bmi);
-  const asianBmiNote =
+  const whoBmi = classifyWhoAdultBmi(bmi);
+  const asianBmi =
     !isMinor && ASIAN_BMI_COUNTRIES.has(countryMeta.name)
-      ? `Asian / Indian screening note (Misra et al. / WHO Western Pacific): ${getAsianBmiCategory(bmi)}. South & East Asian populations may face elevated cardiometabolic risk at lower BMI thresholds (23.0 overweight / 25.0 obesity).`
+      ? classifyAsianIndianBmi(bmi)
       : null;
+  const asianBmiNote = asianBmi
+    ? `WHO International Standard: ${whoBmi.label} (18.5–24.9 normal). ${asianBmi.standardName}: ${asianBmi.category} (${asianBmi.rangeLabel}). ${asianBmi.explanation}`
+    : null;
 
   let bmiClassification: string;
   let bmiSeverity: 'info' | 'good' | 'warning' | 'alert';
@@ -524,20 +741,22 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
     weightDiffKg = null;
     idealWeightEquations = null;
   } else {
-    bmiClassification = adultBmiClass.label;
-    bmiSeverity = adultBmiClass.severity;
-    bmiDescription = adultBmiClass.description;
+    bmiClassification = whoBmi.label;
+    bmiSeverity = whoBmi.severity;
+    bmiDescription = whoBmi.description;
     const rawRange = calcHealthyWeightRangeKg(heightCm);
     healthyRangeKg = { minKg: round(rawRange.minKg, 1), maxKg: round(rawRange.maxKg, 1) };
     if (weightKg < healthyRangeKg.minKg) {
       weightDiffKg = round(healthyRangeKg.minKg - weightKg, 1);
-      weightStatusNote = `${weightDiffKg.toFixed(1)} kg below the lower end of the standard WHO adult healthy BMI range (18.5 kg/m²).`;
+      weightStatusNote = `${weightDiffKg.toFixed(1)} kg below the lower end of the WHO adult normal BMI range (18.5 kg/m²).`;
     } else if (weightKg > healthyRangeKg.maxKg) {
       weightDiffKg = round(weightKg - healthyRangeKg.maxKg, 1);
-      weightStatusNote = `${weightDiffKg.toFixed(1)} kg above the upper end of the standard WHO adult healthy BMI range (24.9 kg/m²).`;
+      weightStatusNote = `${weightDiffKg.toFixed(1)} kg above the upper end of the WHO adult normal BMI range (24.9 kg/m²).`;
     } else {
       weightDiffKg = 0;
-      weightStatusNote = 'Within the standard WHO adult healthy BMI weight range (18.5–24.9 kg/m²).';
+      weightStatusNote = asianBmi && asianBmi.severity !== 'good'
+        ? `Within the WHO adult normal BMI range (18.5–24.9 kg/m²), but falls in the Asian-Indian ${asianBmi.category} (${asianBmi.rangeLabel}).`
+        : 'Within the WHO adult normal BMI weight range (18.5–24.9 kg/m²).';
     }
     const eq = calcIdealWeightKg(heightCm, sex);
     idealWeightEquations = {
@@ -564,7 +783,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
     );
   } else {
     managementGuidance.push(
-      `Sedentary baseline maintenance is estimated at ${maintenanceTdee.toLocaleString()} kcal/day (Mifflin-St Jeor × 1.2). If your daily life includes regular walking, standing work, or exercise, actual energy needs will be higher.`
+      `Sedentary baseline maintenance is estimated at ${maintenanceTdee.toLocaleString()} kcal/day (Mifflin-St Jeor × 1.2). Because activity level is not collected, actual daily energy needs are higher for active individuals.`
     );
     if (bmi < 18.5) {
       managementGuidance.push(
@@ -574,9 +793,13 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       managementGuidance.push(
         `For gradual weight reduction, clinical guidelines commonly reference a modest ~250–500 kcal/day deficit (~0.25–0.5 kg/week), generally staying at or above ${safeFloorKcal?.toLocaleString()} kcal/day unless medically supervised.`
       );
+    } else if (asianBmi && asianBmi.severity === 'warning') {
+      managementGuidance.push(
+        'Under the WHO international standard your BMI is Normal weight, while Asian-Indian screening (Misra et al., 2009) places 23.0–24.9 kg/m² in an increased-risk / overweight screening range. Checking waist circumference (<90 cm men / <80 cm women per Indian consensus), blood glucose, and lipid profile is clinically useful.'
+      );
     } else {
       managementGuidance.push(
-        'Your BMI falls inside the standard WHO adult reference range. Maintaining weight via balanced whole foods, regular physical activity, and sleep is generally appropriate.'
+        'Your BMI falls inside the normal reference range. Maintaining weight via balanced whole foods, regular physical activity, and adequate sleep is generally appropriate.'
       );
     }
     managementGuidance.push(
@@ -584,33 +807,31 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
     );
   }
 
-  // 2. Daily Nutrition & Micronutrients — reuse existing official calculation engine
+  // 2. Daily Nutrition Requirements — 100% mathematically consistent between table & chart
   const nutrientPlan = calculateDailyNutrientRequirements(baselineProfile);
-
   const calories = maintenanceTdee;
-  const proteinRdaPerKg =
-    standardUsed === 'icmr_nin'
-      ? isMinor
-        ? 0.85
-        : 0.83
-      : isMinor
-        ? age <= 13
-          ? 0.95
-          : 0.85
-        : 0.8;
-  const proteinEarPerKg = standardUsed === 'icmr_nin' && !isMinor ? 0.66 : standardUsed === 'nasem_dri' && !isMinor ? 0.66 : null;
+
+  const proteinRdaPerKg = getProteinRdaPerKg(age, sex, standardUsed);
+  const proteinEarPerKg = !isMinor ? 0.66 : null;
   const proteinRdaGrams = round(weightKg * proteinRdaPerKg, 1);
+  const proteinKcalExact = Math.round(proteinRdaGrams * 4);
   const proteinAmdrLow = Math.round((calories * 0.1) / 4);
   const proteinAmdrHigh = Math.round((calories * 0.35) / 4);
 
-  const carbsLow = Math.round((calories * 0.45) / 4);
-  const carbsHigh = Math.round((calories * 0.65) / 4);
-  const carbsGrams = Math.round((calories * 0.55) / 4);
-  const carbsMinBrainRda = 130;
-
+  // Total Fat target: WHO ≤ 30% of energy guideline (within NASEM AMDR 20–35%)
+  const totalFatGrams = Math.round((calories * 0.3) / 9);
+  const fatKcalExact = totalFatGrams * 9;
   const fatLow = Math.round((calories * 0.2) / 9);
   const fatHigh = Math.round((calories * 0.35) / 9);
-  const totalFatGrams = Math.round((calories * 0.3) / 9);
+
+  // Carbohydrates: exact remaining calories so Protein + Carbs + Fat === 100% of TDEE
+  const carbsKcalExact = Math.max(0, calories - proteinKcalExact - fatKcalExact);
+  const carbsGrams = Math.round(carbsKcalExact / 4);
+  const carbsPctExact = round((carbsKcalExact / calories) * 100, 1);
+  const carbsLow = Math.round((calories * 0.45) / 4);
+  const carbsHigh = Math.round((calories * 0.65) / 4);
+  const carbsMinBrainRda = 130;
+
   const saturatedFatMaxGrams = Math.round((calories * 0.1) / 9);
   const transFatMaxGrams = round((calories * 0.01) / 9, 1);
   const fiberGrams = Math.max(14, Math.round((calories / 1000) * 14));
@@ -618,191 +839,195 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
   const addedSugarConditional5Grams = Math.round((calories * 0.05) / 4);
   const sodiumLimitMg = standardUsed === 'icmr_nin' ? 2000 : 2300;
 
+  const proteinPctExact = round((proteinKcalExact / calories) * 100, 1);
+  const fatPctExact = round((fatKcalExact / calories) * 100, 1);
+
+  const macroSplit = [
+    {
+      name: 'Protein',
+      grams: proteinRdaGrams,
+      calories: proteinKcalExact,
+      pct: proteinPctExact,
+      color: '#059669',
+    },
+    {
+      name: 'Carbohydrates',
+      grams: carbsGrams,
+      calories: carbsKcalExact,
+      pct: carbsPctExact,
+      color: '#0284C7',
+    },
+    {
+      name: 'Total Fat',
+      grams: totalFatGrams,
+      calories: fatKcalExact,
+      pct: fatPctExact,
+      color: '#D97706',
+    },
+  ];
+
   const nutritionRows: MacroTargetRow[] = [
     {
       key: 'calories',
       label: 'Maintenance Calories (TDEE)',
+      basisType: 'Calculated Estimate',
       target: `${calories.toLocaleString()}`,
       unit: 'kcal/day',
       range: isMinor ? 'Growth-dependent reference' : `Sedentary baseline (1.2 × BMR ${bmr})`,
       methodology: isMinor
-        ? 'Mifflin-St Jeor × 1.2 (illustrative reference only; pediatric energy needs depend on growth & activity)'
-        : 'Mifflin-St Jeor (1990) BMR × 1.2 sedentary multiplier (activity not collected)',
+        ? 'Mifflin-St Jeor × 1.2 (adult equation shown for illustrative orientation only; pediatric energy needs depend on growth & activity)'
+        : 'Mifflin-St Jeor (1990) BMR × 1.2 sedentary multiplier (activity level not collected)',
       reference: 'Mifflin et al., Am J Clin Nutr 1990',
       referenceUrl: 'https://pubmed.ncbi.nlm.nih.gov/2305711/',
     },
     {
       key: 'protein',
-      label: 'Protein (RDA baseline)',
+      label: 'Protein',
+      basisType: 'Official RDA',
       target: `${proteinRdaGrams}`,
       unit: 'g/day',
-      range: `AMDR 10–35%: ${proteinAmdrLow}–${proteinAmdrHigh} g/day`,
+      range: `AMDR 10–35%: ${proteinAmdrLow}–${proteinAmdrHigh} g/day (${proteinPctExact}% shown)`,
       methodology:
-        standardUsed === 'icmr_nin' && !isMinor
-          ? `ICMR-NIN 2020 adult RDA: 0.83 g/kg/day (EAR: 0.66 g/kg/day = ${round(weightKg * 0.66, 1)} g)`
-          : `${proteinRdaPerKg} g/kg/day reference weight-based intake (${proteinEarPerKg ? `EAR 0.66 g/kg = ${round(weightKg * 0.66, 1)} g` : 'pediatric reference'})`,
+        standardUsed === 'icmr_nin'
+          ? `ICMR-NIN 2020 weight-based RDA: ${proteinRdaPerKg} g/kg/day${proteinEarPerKg ? ` (EAR: 0.66 g/kg = ${round(weightKg * 0.66, 1)} g)` : ' (age/sex pediatric factor)'}.`
+          : `NASEM DRI weight-based RDA: ${proteinRdaPerKg} g/kg/day${proteinEarPerKg ? ` (EAR: 0.66 g/kg = ${round(weightKg * 0.66, 1)} g)` : ' (age-specific pediatric factor)'}.`,
       reference: standardUsed === 'icmr_nin' ? 'ICMR-NIN 2020 Summary Tables' : 'NASEM DRI — Macronutrients',
       referenceUrl: standardUsed === 'icmr_nin' ? 'https://www.nin.res.in' : 'https://nap.nationalacademies.org/catalog/10490/',
     },
     {
       key: 'carbs',
       label: 'Carbohydrates',
+      basisType: 'Calculated Estimate',
       target: `${carbsGrams}`,
       unit: 'g/day',
-      range: `AMDR 45–65%: ${carbsLow}–${carbsHigh} g/day`,
-      methodology: `55% midpoint shown; minimum brain-glucose RDA is ${carbsMinBrainRda} g/day (age ≥ 1 yr)`,
-      reference: 'NASEM DRI — Macronutrients / WHO',
+      range: `AMDR 45–65%: ${carbsLow}–${carbsHigh} g/day (${carbsPctExact}% shown)`,
+      methodology: `Remaining calories after Protein RDA (${proteinKcalExact} kcal) and 30% Fat guideline (${fatKcalExact} kcal) = ${carbsKcalExact} kcal ÷ 4. Official minimum brain-glucose RDA is ${carbsMinBrainRda} g/day (age ≥ 1 yr).`,
+      reference: 'NASEM DRI — Macronutrients (2005)',
       referenceUrl: 'https://nap.nationalacademies.org/catalog/10490/',
     },
     {
       key: 'fat',
       label: 'Total Fat',
+      basisType: 'WHO Guideline',
       target: `${totalFatGrams}`,
       unit: 'g/day',
-      range: `AMDR 20–35%: ${fatLow}–${fatHigh} g/day`,
-      methodology: 'WHO ≤ 30% total energy guideline shown; NASEM AMDR spans 20–35% (9 kcal/g)',
+      range: `AMDR 20–35%: ${fatLow}–${fatHigh} g/day (${fatPctExact}% shown)`,
+      methodology: 'WHO ≤ 30% total energy guideline (9 kcal/g); NASEM adult AMDR spans 20–35%.',
       reference: 'WHO Healthy Diet / NASEM DRI',
       referenceUrl: 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet',
     },
     {
       key: 'sat_fat',
       label: 'Saturated Fat (Upper Limit)',
+      basisType: 'WHO Guideline',
       target: `< ${saturatedFatMaxGrams}`,
       unit: 'g/day',
       range: '< 10% of total energy',
-      methodology: 'WHO recommendation: limit saturated fat below 10% of daily calories',
+      methodology: 'WHO recommendation: limit saturated fat below 10% of daily energy intake.',
       reference: 'WHO Saturated & Trans Fat Guideline (2023)',
       referenceUrl: 'https://www.who.int/publications/i/item/9789240073630',
     },
     {
       key: 'trans_fat',
       label: 'Trans Fat (Upper Limit)',
+      basisType: 'WHO Guideline',
       target: `< ${transFatMaxGrams}`,
       unit: 'g/day',
       range: '< 1% of total energy',
-      methodology: 'WHO recommendation: keep industrially produced trans fats below 1% of total energy',
+      methodology: 'WHO recommendation: keep trans fats below 1% of daily energy intake.',
       reference: 'WHO Saturated & Trans Fat Guideline (2023)',
       referenceUrl: 'https://www.who.int/publications/i/item/9789240073630',
     },
     {
       key: 'fiber',
-      label: 'Dietary Fibre (AI)',
+      label: 'Dietary Fibre',
+      basisType: 'Official AI',
       target: `${fiberGrams}`,
       unit: 'g/day',
       range: '14 g per 1,000 kcal',
-      methodology: 'NASEM / IOM Adequate Intake formula: 14 g × (calories ÷ 1,000)',
+      methodology: 'NASEM / IOM Adequate Intake formula: 14 g × (calories ÷ 1,000).',
       reference: 'NASEM DRI — Dietary Fiber (2005)',
       referenceUrl: 'https://nap.nationalacademies.org/catalog/10490/',
     },
     {
       key: 'added_sugar',
       label: 'Free / Added Sugars (Max)',
+      basisType: 'WHO Guideline',
       target: `< ${addedSugarMax10Grams}`,
       unit: 'g/day',
       range: `Conditional < 5%: < ${addedSugarConditional5Grams} g/day`,
-      methodology: 'WHO strongly recommends < 10% total energy (additional health benefits below 5%)',
+      methodology: 'WHO strongly recommends < 10% total energy (additional health benefits below 5%).',
       reference: 'WHO Sugars Intake Guideline (2015)',
       referenceUrl: 'https://www.who.int/publications/i/item/9789241549028',
     },
     {
       key: 'sodium',
       label: 'Sodium (Upper Limit)',
+      basisType: standardUsed === 'icmr_nin' ? 'Safe Intake' : 'Official CDRR',
       target: `< ${sodiumLimitMg.toLocaleString()}`,
       unit: 'mg/day',
       range: standardUsed === 'icmr_nin' ? 'WHO / ICMR-NIN Safe Intake (< 5 g salt)' : 'NASEM CDRR (< 5.8 g salt)',
       methodology:
         standardUsed === 'icmr_nin'
-          ? 'ICMR-NIN 2020 / WHO guideline: < 2,000 mg sodium/day (< 5 g salt)'
-          : 'NASEM 2019 Chronic Disease Risk Reduction (CDRR) upper threshold: 2,300 mg/day',
+          ? 'ICMR-NIN 2020 / WHO guideline: < 2,000 mg sodium/day (< 5 g salt).'
+          : 'NASEM 2019 Chronic Disease Risk Reduction (CDRR) upper threshold: 2,300 mg/day.',
       reference: standardUsed === 'icmr_nin' ? 'WHO Sodium Guideline / ICMR-NIN 2020' : 'NASEM DRI Sodium & Potassium (2019)',
       referenceUrl: standardUsed === 'icmr_nin' ? 'https://www.who.int/news-room/fact-sheets/detail/salt-reduction' : 'https://nap.nationalacademies.org/catalog/25353/',
     },
   ];
 
-  const proteinKcalForChart = Math.round(proteinRdaGrams * 4);
-  const fatKcalForChart = Math.round(totalFatGrams * 9);
-  const remainingCarbsKcal = Math.max(0, calories - proteinKcalForChart - fatKcalForChart);
-  const macroSplit = [
-    {
-      name: 'Protein',
-      grams: Math.round(proteinRdaGrams),
-      calories: proteinKcalForChart,
-      pct: round((proteinKcalForChart / calories) * 100, 1),
-      color: '#059669',
-    },
-    {
-      name: 'Carbohydrates',
-      grams: Math.round(remainingCarbsKcal / 4),
-      calories: remainingCarbsKcal,
-      pct: round((remainingCarbsKcal / calories) * 100, 1),
-      color: '#0284C7',
-    },
-    {
-      name: 'Total Fat',
-      grams: totalFatGrams,
-      calories: fatKcalForChart,
-      pct: round((fatKcalForChart / calories) * 100, 1),
-      color: '#D97706',
-    },
-  ];
+  const consistencyNote = `Energy sum check: Protein (${proteinKcalExact} kcal) + Carbohydrates (${carbsKcalExact} kcal) + Total Fat (${fatKcalExact} kcal) = ${(proteinKcalExact + carbsKcalExact + fatKcalExact).toLocaleString()} kcal (${round(((proteinKcalExact + carbsKcalExact + fatKcalExact) / calories) * 100, 1)}% of ${calories.toLocaleString()} kcal target). Table and chart values match identically.`;
 
   // 3 & 4. All 13 Vitamins & All 14 Minerals
-  const mapMicroRow = (item: (typeof nutrientPlan.allMicronutrients)[number]): AdvancedMicronutrientRow => ({
-    meta: item.meta,
-    stageValue: item.stageValue,
-    isUnavailable: item.isUnavailable,
-    ulClassification: classifyUl(item.stageValue, item.isUnavailable, item.meta.isLimitMetric),
-    tableRef: getNutrientTableRef(item.meta, standardUsed),
-  });
+  const mapMicroRow = (item: (typeof nutrientPlan.allMicronutrients)[number]): AdvancedMicronutrientRow => {
+    const hasUl = Boolean(!item.isUnavailable && item.stageValue && item.stageValue.ul !== undefined);
+    const ulSourceNote = hasUl
+      ? standardUsed === 'icmr_nin' && !item.meta.isLimitMetric
+        ? 'UL cross-referenced from NASEM/NIH ODS (ICMR-NIN 2020 does not publish a separate UL table for most nutrients).'
+        : item.meta.isLimitMetric
+          ? standardUsed === 'icmr_nin'
+            ? 'ICMR-NIN 2020 / WHO safe upper limit.'
+            : 'NASEM 2019 CDRR upper limit.'
+          : 'NASEM / NIH ODS Tolerable Upper Intake Level (UL).'
+      : null;
+
+    return {
+      meta: item.meta,
+      stageValue: item.stageValue,
+      isUnavailable: item.isUnavailable,
+      ulClassification: classifyUl(item.stageValue, item.isUnavailable, item.meta.isLimitMetric),
+      ulSourceNote,
+      displayConversionNote: getNutrientConversionNote(item.meta, item.stageValue),
+      tableRef: getNutrientTableRef(item.meta, standardUsed),
+    };
+  };
 
   const vitamins = nutrientPlan.vitamins.map(mapMicroRow);
   const minerals = nutrientPlan.minerals.map(mapMicroRow);
 
-  // 5. Daily Water Requirements (reuse calcHydrationNeeds with disclosed sedentary/moderate baseline)
-  const hydrationRaw = calcHydrationNeeds({
-    age: Math.max(14, age),
-    sex,
-    heightCm,
-    weightKg,
-    activityLevel: 'sedentary',
-    exerciseMinutes: 0,
-    climate: 'moderate',
-    glassSizeMl: 250,
-  });
+  const ulDisclosureNote =
+    standardUsed === 'icmr_nin'
+      ? 'Important UL Disclosure: Primary RDA/EAR/AI targets come strictly from ICMR-NIN 2020 (with "Data unavailable" where unestablished — zero NASEM substitution). Tolerable Upper Intake Levels (ULs) are transparently cross-referenced from NASEM/NIH ODS where ICMR-NIN 2020 does not publish a separate UL. Magnesium UL (350 mg) applies ONLY to non-food supplements.'
+      : 'Important UL Disclosure: Total-intake ULs apply to food + supplements combined. Supplemental/synthetic-only ULs (e.g., Magnesium 350 mg, Vitamin B3 35 mg, Vitamin B9 1,000 mcg, Vitamin E 1,000 mg, Preformed Vitamin A) apply only to the specified supplemental or fortified form — not naturally occurring food intake.';
 
-  const hydrationNote =
-    age < 14
-      ? 'Note: calcHydrationNeeds uses NASEM adolescent/adult baselines (14+ yrs). For children aged 4–13, NASEM Total Water AI is 1.7 L/day (4–8 yrs), 2.4 L/day (boys 9–13), and 2.1 L/day (girls 9–13) from beverages and food combined.'
-      : 'Calculated with a disclosed sedentary baseline, 0 min logged exercise, and moderate climate using NASEM/IOM Total Water AI (~80% beverages / ~20% food moisture). Increase fluids gradually in hot weather or during exercise; follow physician limits if medically restricted.';
-
-  const childTotalOverrideLiters =
-    age <= 8 ? 1.7 : age <= 13 ? (sex === 'male' ? 2.4 : 2.1) : null;
-
-  const totalWaterLiters = childTotalOverrideLiters ?? hydrationRaw.totalFluidLiters;
-  const drinkingWaterLiters =
-    childTotalOverrideLiters !== null
-      ? round(childTotalOverrideLiters * 0.8, 2)
-      : hydrationRaw.drinkingWaterLiters;
+  // 5. Daily Water Requirements — exact official NASEM / IOM (2005) Adequate Intakes (no custom slopes!)
+  const waterAi = lookupOfficialNasemWaterAi(age, sex);
+  const totalWaterLiters = waterAi.totalLiters;
+  const drinkingWaterLiters = waterAi.beveragesLiters;
   const foodWaterLiters = round(totalWaterLiters - drinkingWaterLiters, 2);
+  const drinkingWaterMl = Math.round(drinkingWaterLiters * 1000);
+  const totalWaterMl = Math.round(totalWaterLiters * 1000);
+  const foodWaterMl = totalWaterMl - drinkingWaterMl;
+  const observedFoodPctApprox = Math.round((foodWaterLiters / totalWaterLiters) * 100);
 
-  const childSchedule: HydrationScheduleSlot[] | null =
-    childTotalOverrideLiters !== null
-      ? [
-          { time: '07:30', label: 'Morning with breakfast', amountMl: Math.round((drinkingWaterLiters * 1000 * 0.18) / 50) * 50 },
-          { time: '10:30', label: 'Mid-morning break', amountMl: Math.round((drinkingWaterLiters * 1000 * 0.16) / 50) * 50 },
-          { time: '13:00', label: 'With lunch', amountMl: Math.round((drinkingWaterLiters * 1000 * 0.18) / 50) * 50 },
-          { time: '16:00', label: 'Afternoon / after school', amountMl: Math.round((drinkingWaterLiters * 1000 * 0.18) / 50) * 50 },
-          { time: '19:00', label: 'With dinner', amountMl: Math.round((drinkingWaterLiters * 1000 * 0.18) / 50) * 50 },
-          { time: '20:30', label: 'Light evening sip', amountMl: Math.round((drinkingWaterLiters * 1000 * 0.12) / 50) * 50 },
-        ]
-      : null;
+  const hydrationMethodologyNote = `Values shown are exact official NASEM/IOM (2005) Adequate Intakes (AIs) for ${waterAi.lifeStageLabel} — NOT personalized prescriptions. "Total Beverages" (${drinkingWaterLiters.toFixed(1)} L) includes plain water plus milk, tea, coffee, soups, and other drinks. The remaining ~${foodWaterLiters.toFixed(1)} L (~${observedFoodPctApprox}% food moisture) reflects observed U.S. survey averages, NOT a fixed personal 80/20 rule. Actual needs vary substantially with heat, humidity, exercise, sweat loss, diet moisture, and medical conditions.`;
 
-  // 6 & 7. Daily Steps, WHO Physical Activity & Weekly Plan
+  // 6 & 7. Daily Steps, WHO Activity & Weekly Exercise Plan
   const activity = buildActivityGuideline(age);
   const weeklyPlan = buildWeeklyPlan(age);
   const exerciseSafetyWarnings = [
     'Stop immediately and seek medical attention if you experience chest pain, unusual shortness of breath, dizziness, or fainting.',
-    'Begin gradually — especially if previously inactive — and build duration before increasing speed or resistance.',
+    'This 7-day schedule is general beginner-friendly educational guidance — NOT an individualized medical or clinical exercise prescription.',
     'Consult a physician before starting a new exercise program if you have heart disease, uncontrolled blood pressure, diabetes, joint conditions, or are recovering from injury.',
     'Warm up for 5 minutes before moderate/vigorous sessions and cool down with gentle stretching afterwards.',
   ];
@@ -810,30 +1035,46 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
   // 8. Food Recommendations (EXISTING FOOD_DATABASE only)
   const foodRecs = selectRecommendedFoods();
 
-  // 10. Official Scientific References
+  // 9. Official Scientific References (every URL verified)
   const references: ScientificSourceItem[] = [
     {
       id: 'icmr_nin',
       organization: 'ICMR – National Institute of Nutrition (India)',
       title: 'Nutrient Requirements for Indians — Recommended Dietary Allowances (RDA) and Estimated Average Requirements (EAR)',
       year: '2020',
-      scope: 'Indian life-stage RDAs, EARs, AI, Safe Intake & work-tier B-vitamin tables',
+      scope: 'Indian life-stage RDAs, EARs, AI, Safe Intake, pediatric protein & work-tier B-vitamin tables',
       url: 'https://www.nin.res.in',
+    },
+    {
+      id: 'misra_2009',
+      organization: 'Misra A et al. — Journal of the Association of Physicians of India (JAPI)',
+      title: 'Consensus Statement for Diagnosis of Obesity, Abdominal Obesity and the Metabolic Syndrome for Asian Indians',
+      year: '2009',
+      scope: 'Asian-Indian BMI screening cut-offs (23.0–24.9 overweight / increased risk; ≥25.0 obesity) & waist thresholds',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/19588648/',
     },
     {
       id: 'nasem_dri',
       organization: 'National Academies of Sciences, Engineering, and Medicine (NASEM)',
-      title: 'Dietary Reference Intakes (DRIs): Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids',
-      year: '2002 / 2005',
-      scope: 'AMDRs, 130 g carb RDA, 14 g/1,000 kcal fiber AI, adult/pediatric protein & micronutrients',
+      title: 'Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids',
+      year: '2005',
+      scope: 'AMDRs, 130 g carb RDA, 14 g/1,000 kcal fiber AI & protein RDA',
       url: 'https://nap.nationalacademies.org/catalog/10490/',
     },
     {
-      id: 'nasem_water',
-      organization: 'National Academies / Institute of Medicine (IOM)',
-      title: 'Dietary Reference Intakes for Water, Potassium, Sodium, Chloride, and Sulfate (Water & Electrolytes)',
-      year: '2004 / 2019 update',
-      scope: 'Total water AI (~80% beverages / ~20% food moisture), Potassium AI & Sodium CDRR',
+      id: 'nasem_water_2005',
+      organization: 'Institute of Medicine / National Academies (NASEM)',
+      title: 'Dietary Reference Intakes for Water, Potassium, Sodium, Chloride, and Sulfate',
+      year: '2005',
+      scope: 'Official Total Water & Total Beverages Adequate Intakes (AIs) by age and sex',
+      url: 'https://nap.nationalacademies.org/catalog/10925/',
+    },
+    {
+      id: 'nasem_electrolytes_2019',
+      organization: 'National Academies of Sciences, Engineering, and Medicine (NASEM)',
+      title: 'Dietary Reference Intakes for Sodium and Potassium',
+      year: '2019',
+      scope: 'Updated Sodium CDRR (2,300 mg/day) and Potassium AI (3,400 mg men / 2,600 mg women)',
       url: 'https://nap.nationalacademies.org/catalog/25353/',
     },
     {
@@ -849,7 +1090,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       organization: 'Mifflin MD et al. — American Journal of Clinical Nutrition',
       title: 'A new predictive equation for resting energy expenditure in healthy individuals',
       year: '1990',
-      scope: 'Adult Basal Metabolic Rate (BMR) estimation equation',
+      scope: 'Adult Basal Metabolic Rate (BMR) estimation equation (PMID: 2305711)',
       url: 'https://pubmed.ncbi.nlm.nih.gov/2305711/',
     },
     {
@@ -857,7 +1098,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       organization: 'World Health Organization (WHO)',
       title: 'Guidelines on Physical Activity and Sedentary Behaviour',
       year: '2020',
-      scope: 'Age-specific weekly aerobic, muscle-strengthening, balance & sedentary recommendations',
+      scope: 'Official age-specific weekly aerobic, muscle-strengthening, balance & sedentary recommendations',
       url: 'https://www.who.int/publications/i/item/9789240015128',
     },
     {
@@ -865,7 +1106,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       organization: 'Paluch AE et al. — The Lancet Public Health',
       title: 'Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts',
       year: '2022',
-      scope: 'Evidence-based step-count associations (non-compulsory reference ranges by age)',
+      scope: 'Research-based step-count associations (non-compulsory reference ranges by age)',
       url: 'https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(21)00302-9/fulltext',
     },
     {
@@ -900,6 +1141,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       bmiClassification,
       bmiSeverity,
       bmiDescription,
+      asianBmi,
       asianBmiNote,
       healthyRangeKg,
       weightStatusNote,
@@ -916,7 +1158,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
     },
     nutrition: {
       calories,
-      proteinGrams: Math.round(proteinRdaGrams),
+      proteinGrams: proteinRdaGrams,
       proteinRange: [proteinAmdrLow, proteinAmdrHigh],
       proteinRdaPerKg,
       proteinEarPerKg,
@@ -933,6 +1175,7 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       sodiumLimitMg,
       rows: nutritionRows,
       macroSplit,
+      consistencyNote,
     },
     vitamins,
     minerals,
@@ -942,19 +1185,21 @@ export function generateAdvancedHealthReport(rawInput: AdvancedUserInput): Advan
       mineralsAvailable: minerals.filter((m) => !m.isUnavailable).length,
       mineralsTotal: minerals.length,
     },
+    ulDisclosureNote,
     hydration: {
+      lifeStageLabel: waterAi.lifeStageLabel,
       totalWaterLiters,
-      totalWaterMl: Math.round(totalWaterLiters * 1000),
+      totalWaterMl,
       drinkingWaterLiters,
-      drinkingWaterMl: Math.round(drinkingWaterLiters * 1000),
+      drinkingWaterMl,
       foodWaterLiters,
-      foodWaterMl: Math.round(foodWaterLiters * 1000),
-      rangeLowLiters: childTotalOverrideLiters !== null ? round(drinkingWaterLiters * 0.9, 2) : hydrationRaw.rangeLowLiters,
-      rangeHighLiters: childTotalOverrideLiters !== null ? round(drinkingWaterLiters * 1.1, 2) : hydrationRaw.rangeHighLiters,
-      glassesApprox250: round((drinkingWaterLiters * 1000) / 250, 1),
-      ageNote: age < 14 ? null : hydrationRaw.ageNote,
-      methodologyNote: hydrationNote,
-      schedule: childSchedule ?? hydrationRaw.schedule,
+      foodWaterMl,
+      glassesApprox250: round(drinkingWaterMl / 250, 1),
+      observedFoodPctApprox,
+      ageNote: waterAi.ageNote,
+      methodologyNote: hydrationMethodologyNote,
+      sourceUrl: 'https://nap.nationalacademies.org/catalog/10925/',
+      schedule: buildIllustrativeBeverageSchedule(drinkingWaterMl),
     },
     activity,
     weeklyPlan,

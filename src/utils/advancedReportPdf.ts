@@ -362,10 +362,10 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
   const kpiW = (contentWidth - cardGap * 3) / 4;
   const kpiH = 44;
   const kpis = [
-    ['BMI', `${report.body.bmi.toFixed(1)} kg/m2`, report.body.bmiClassification],
+    ['BMI (WHO)', `${report.body.bmi.toFixed(1)} kg/m2`, report.body.asianBmi ? `AI: ${report.body.asianBmi.category}` : report.body.bmiClassification],
     ['Sedentary TDEE', `${report.body.maintenanceTdee.toLocaleString()} kcal`, '1.2 x BMR baseline'],
     ['Protein RDA', `${report.nutrition.proteinGrams} g/day`, `${report.nutrition.proteinRdaPerKg} g/kg body wt`],
-    ['Water (Total)', `${report.hydration.totalWaterLiters.toFixed(2)} L/day`, `${report.hydration.drinkingWaterLiters.toFixed(2)} L drinking`],
+    ['Water AI (NASEM)', `${report.hydration.totalWaterLiters.toFixed(1)} L/day`, `${report.hydration.drinkingWaterLiters.toFixed(1)} L beverages`],
   ];
   kpis.forEach(([label, val, sub], idx) => {
     const cx = margin + idx * (kpiW + cardGap);
@@ -405,7 +405,14 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
   drawSectionHeading('1', 'Body & Weight Analysis', 'Anthropometric screening & resting energy expenditure estimates');
 
   const bodyRows: string[][] = [
-    ['Body Mass Index (BMI)', `${report.body.bmi.toFixed(1)} kg/m2`, report.body.bmiClassification],
+    ['WHO International BMI Standard', `${report.body.bmi.toFixed(1)} kg/m2`, report.body.bmiClassification],
+    ...(report.body.asianBmi
+      ? [[
+          'Asian-Indian Consensus (Misra 2009)',
+          report.body.asianBmi.rangeLabel,
+          `${report.body.asianBmi.category} (separate screening standard)`,
+        ]]
+      : []),
     [
       'Healthy Weight Range (WHO Adult)',
       report.body.healthyRangeKg
@@ -450,19 +457,21 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
 
   drawTable(
     [
-      { label: 'Nutrient', width: 118 },
-      { label: 'Target', width: 66, align: 'right' },
+      { label: 'Nutrient [Basis]', width: 122 },
+      { label: 'Target', width: 64, align: 'right' },
       { label: 'Range / Threshold', width: 108 },
-      { label: 'Methodology & Reference', width: contentWidth - 292 },
+      { label: 'Methodology & Reference', width: contentWidth - 294 },
     ],
     report.nutrition.rows.map((r) => [
-      r.label,
+      `${r.label} [${r.basisType}]`,
       `${r.target} ${r.unit.replace('/day', '')}`,
       r.range,
       `${r.methodology} [${r.reference}]`,
     ]),
-    { fontSize: 7.1, lineHeight: 8.8 }
+    { fontSize: 6.9, lineHeight: 8.6 }
   );
+
+  drawInfoBox('Energy Sum Consistency Check', [report.nutrition.consistencyNote], COLORS.slate50, COLORS.slate200, COLORS.slate900);
 
   // =========================================================================
   // SECTION 3: ALL 13 VITAMINS
@@ -482,11 +491,14 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
       const sv = item.stageValue;
       const ulText =
         sv.ul !== undefined
-          ? `${sv.ul} ${item.meta.unit}${sv.ulNote ? ` (${sv.ulNote})` : ' (Total UL)'}`
+          ? `${sv.ul} ${item.meta.unit} [${item.ulClassification}${sv.ulNote ? `: ${sv.ulNote}` : ''}]`
           : 'None established';
+      const targetStr = item.displayConversionNote && item.meta.key === 'vitamin_d'
+        ? `${sv.target} ${item.meta.unit} (${Math.round((sv.target / 40) * 10) / 10} mcg) [${sv.refType}]`
+        : `${sv.target} ${item.meta.unit} [${sv.refType}]`;
       return [
         `${item.meta.name} (${item.meta.unit})`,
-        `${sv.target} ${item.meta.unit} [${sv.refType}]`,
+        targetStr,
         sv.ear !== undefined ? `${sv.ear} ${item.meta.unit}` : 'Data unavailable',
         ulText,
         `${sv.ageCategory ?? report.lifeStageLabel}${sv.activityCategory ? ` | ${sv.activityCategory}` : ''}`,
@@ -568,10 +580,12 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
     { fontSize: 6.5, lineHeight: 8.1, padY: 3.4 }
   );
 
+  drawInfoBox('Tolerable Upper Intake Level (UL) Disclosure', [report.ulDisclosureNote], COLORS.slate50, COLORS.slate200, COLORS.slate900);
+
   // =========================================================================
   // SECTION 5: DAILY WATER REQUIREMENTS
   // =========================================================================
-  drawSectionHeading('5', 'Daily Water Requirements', 'Total water (food + beverages) is clearly separated from drinking water / beverages');
+  drawSectionHeading('5', 'Daily Water Requirements (NASEM / IOM 2005)', `Population Adequate Intakes (AIs) for ${report.hydration.lifeStageLabel} — NOT exact personal prescriptions`);
 
   drawTable(
     [
@@ -581,9 +595,9 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
       { label: 'Context', width: contentWidth - 355 },
     ],
     [
-      ['Total Daily Water Requirement (AI)', `${report.hydration.totalWaterLiters.toFixed(2)} L`, `${report.hydration.totalWaterMl.toLocaleString()} mL`, 'Combined beverages + food moisture (~80/20 split)'],
-      ['Drinking Water & Beverages', `${report.hydration.drinkingWaterLiters.toFixed(2)} L`, `${report.hydration.drinkingWaterMl.toLocaleString()} mL`, `~${report.hydration.glassesApprox250} glasses (250 mL each); range ${report.hydration.rangeLowLiters.toFixed(2)}-${report.hydration.rangeHighLiters.toFixed(2)} L`],
-      ['Estimated Water from Food', `${report.hydration.foodWaterLiters.toFixed(2)} L`, `${report.hydration.foodWaterMl.toLocaleString()} mL`, 'Fruits, vegetables, cooked grains, dal, sambar, curd'],
+      ['Total Daily Water AI', `${report.hydration.totalWaterLiters.toFixed(1)} L`, `${report.hydration.totalWaterMl.toLocaleString()} mL`, 'Official NASEM/IOM 2005 AI (beverages + food moisture)'],
+      ['Total Beverages (Water + Drinks)', `${report.hydration.drinkingWaterLiters.toFixed(1)} L`, `${report.hydration.drinkingWaterMl.toLocaleString()} mL`, `~${report.hydration.glassesApprox250} cups (250 mL) incl. milk, tea, coffee, soup`],
+      [`Observed Food Moisture (~${report.hydration.observedFoodPctApprox}%)`, `~${report.hydration.foodWaterLiters.toFixed(1)} L`, `~${report.hydration.foodWaterMl.toLocaleString()} mL`, 'Survey average, NOT a fixed personal 80/20 rule'],
     ],
     { fontSize: 7.4 }
   );
@@ -617,11 +631,11 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
       { label: 'Evidence-Based Recommendation', width: contentWidth - 150 },
     ],
     [
-      ['Daily Steps (Not Compulsory)', `${report.activity.stepsRangeText}. ${report.activity.stepsNote}`],
+      [`${report.activity.stepsLabel}`, `${report.activity.stepsRangeText}. ${report.activity.stepsNote}`],
       ['Walking Duration', report.activity.walkingDurationText],
-      ['Weekly Aerobic Activity (WHO)', report.activity.weeklyAerobicTarget],
-      ['Vigorous Equivalent', report.activity.vigorousMinutesText],
-      ['Strength Training', report.activity.strengthGuidance],
+      ['WHO Official Weekly Aerobic Target', report.activity.weeklyAerobicTarget],
+      ['WHO Vigorous Equivalent', report.activity.vigorousMinutesText],
+      ['WHO Strength Training', report.activity.strengthGuidance],
       ['Flexibility & Recovery', `${report.activity.flexibilityGuidance} ${report.activity.recoveryGuidance}`],
     ],
     { fontSize: 7.3 }
@@ -630,7 +644,7 @@ export async function downloadAdvancedHealthReportPdf(report: AdvancedHealthRepo
   // =========================================================================
   // SECTION 7: PERSONALIZED 7-DAY WEEKLY EXERCISE PLAN
   // =========================================================================
-  drawSectionHeading('7', 'Personalized Weekly Exercise Plan', `Beginner-friendly 7-day template tailored for ${report.activity.ageBracket}`);
+  drawSectionHeading('7', 'Personalized Weekly Exercise Plan', `General beginner-friendly guidance (NOT a medical prescription) — ${report.activity.ageBracket}`);
 
   drawTable(
     [

@@ -149,9 +149,21 @@ function MicronutrientTable({
                           {row.ulClassification}
                           {sv.ulNote ? ` — ${sv.ulNote}` : ''}
                         </div>
+                        {row.displayConversionNote && (
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                            {row.displayConversionNote}
+                          </div>
+                        )}
                       </div>
                     ) : (
-                      <span className="text-slate-500 dark:text-slate-400">None established</span>
+                      <div>
+                        <span className="text-slate-500 dark:text-slate-400">None established</span>
+                        {row.displayConversionNote && (
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                            {row.displayConversionNote}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
@@ -201,6 +213,9 @@ function MicronutrientTable({
                         <div>
                           <p className="font-semibold text-slate-900 dark:text-white mb-1">Reference & Limitations</p>
                           <p className="text-slate-600 dark:text-slate-300 mb-1.5">{row.tableRef}</p>
+                          {row.ulSourceNote && (
+                            <p className="text-amber-700 dark:text-amber-400 mb-1.5">{row.ulSourceNote}</p>
+                          )}
                           <p className="text-slate-500 dark:text-slate-400 mb-1.5">{row.meta.limitations}</p>
                           <a
                             href={row.meta.sourceUrl}
@@ -591,13 +606,18 @@ export function AdvancedReportPage() {
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
               <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">BMI &amp; Status</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">BMI &amp; Screening</p>
                 <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">
                   {report.body.bmi.toFixed(1)}
                 </p>
                 <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-0.5">
-                  {report.body.bmiClassification}
+                  WHO: {report.body.bmiClassification}
                 </p>
+                {report.body.asianBmi && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium mt-0.5">
+                    Asian-Indian: {report.body.asianBmi.category}
+                  </p>
+                )}
               </div>
               <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Sedentary Maintenance</p>
@@ -618,12 +638,12 @@ export function AdvancedReportPage() {
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Water AI</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Water AI (NASEM 2005)</p>
                 <p className="text-2xl font-bold text-sky-700 dark:text-sky-400 tabular-nums mt-1">
-                  {report.hydration.totalWaterLiters.toFixed(2)} L
+                  {report.hydration.totalWaterLiters.toFixed(1)} L
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {report.hydration.drinkingWaterLiters.toFixed(2)} L drinking + {report.hydration.foodWaterLiters.toFixed(2)} L food
+                  {report.hydration.drinkingWaterLiters.toFixed(1)} L beverages + ~{report.hydration.foodWaterLiters.toFixed(1)} L food
                 </p>
               </div>
             </div>
@@ -650,7 +670,9 @@ export function AdvancedReportPage() {
               <Card className="lg:col-span-2 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">BMI Classification</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      WHO International Standard
+                    </p>
                     <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
                       {report.body.bmi.toFixed(1)} kg/m² ·{' '}
                       <span
@@ -669,18 +691,57 @@ export function AdvancedReportPage() {
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Healthy Weight Range</p>
-                    <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
-                      {report.body.healthyRangeKg
-                        ? `${report.body.healthyRangeKg.minKg.toFixed(1)} – ${report.body.healthyRangeKg.maxKg.toFixed(1)} kg`
-                        : 'Growth chart required'}
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
-                      {report.body.weightStatusNote}
-                    </p>
-                  </div>
+                  {report.body.asianBmi ? (
+                    <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900/60">
+                      <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                        {report.body.asianBmi.standardName}
+                      </p>
+                      <p className="text-base font-bold text-slate-900 dark:text-white mt-1">
+                        <span
+                          className={cn(
+                            report.body.asianBmi.severity === 'good' && 'text-emerald-600 dark:text-emerald-400',
+                            report.body.asianBmi.severity === 'warning' && 'text-amber-700 dark:text-amber-400',
+                            report.body.asianBmi.severity === 'alert' && 'text-rose-600 dark:text-rose-400'
+                          )}
+                        >
+                          {report.body.asianBmi.category}
+                        </span>{' '}
+                        <span className="text-xs font-normal text-slate-600 dark:text-slate-300">
+                          ({report.body.asianBmi.rangeLabel})
+                        </span>
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                        {report.body.asianBmi.explanation}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Healthy Weight Range</p>
+                      <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {report.body.healthyRangeKg
+                          ? `${report.body.healthyRangeKg.minKg.toFixed(1)} – ${report.body.healthyRangeKg.maxKg.toFixed(1)} kg`
+                          : 'Growth chart required'}
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                        {report.body.weightStatusNote}
+                      </p>
+                    </div>
+                  )}
                 </div>
+
+                {report.body.asianBmi && (
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      WHO Healthy Weight Range (18.5–24.9 kg/m²):{' '}
+                      <span className="tabular-nums text-slate-900 dark:text-white">
+                        {report.body.healthyRangeKg
+                          ? `${report.body.healthyRangeKg.minKg.toFixed(1)} – ${report.body.healthyRangeKg.maxKg.toFixed(1)} kg`
+                          : 'Growth chart required'}
+                      </span>
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400">{report.body.weightStatusNote}</span>
+                  </div>
+                )}
 
                 {/* Adult BMI visual scale */}
                 {!report.isMinor && (
@@ -710,12 +771,6 @@ export function AdvancedReportPage() {
                       <span>40+</span>
                     </div>
                   </div>
-                )}
-
-                {report.body.asianBmiNote && (
-                  <SafetyNotice type="warning" title="Regional BMI Screening Context">
-                    {report.body.asianBmiNote}
-                  </SafetyNotice>
                 )}
 
                 <div className="space-y-1.5">
@@ -814,10 +869,10 @@ export function AdvancedReportPage() {
               <Card className="flex flex-col justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
-                    Illustrative Macro Energy Split
+                    Macro Energy Distribution
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                    Protein RDA baseline + 30% fat guideline + remaining energy as carbohydrates ({report.nutrition.calories.toLocaleString()} kcal).
+                    Matches the table values exactly: Protein RDA + WHO ≤30% fat guideline + remaining energy as carbohydrates ({report.nutrition.calories.toLocaleString()} kcal).
                   </p>
                   <div className="h-52 w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -855,6 +910,9 @@ export function AdvancedReportPage() {
                       </span>
                     </div>
                   ))}
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
+                    {report.nutrition.consistencyNote}
+                  </p>
                 </div>
               </Card>
 
@@ -871,7 +929,12 @@ export function AdvancedReportPage() {
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {report.nutrition.rows.map((row) => (
                       <tr key={row.key} className="bg-white dark:bg-[#111A2E]">
-                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{row.label}</td>
+                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                          <div>{row.label}</div>
+                          <span className="inline-block mt-0.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                            {row.basisType}
+                          </span>
+                        </td>
                         <td className="px-4 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
                           {row.target} {row.unit}
                         </td>
@@ -926,6 +989,9 @@ export function AdvancedReportPage() {
               </span>
             </div>
             <MicronutrientTable rows={report.minerals} groupLabel="Mineral" />
+            <SafetyNotice type="info" title="Tolerable Upper Intake Level (UL) Source & Basis Disclosure">
+              {report.ulDisclosureNote}
+            </SafetyNotice>
           </section>
 
           {/* SECTION 5: Daily Water Requirements */}
@@ -941,30 +1007,36 @@ export function AdvancedReportPage() {
               <Card className="space-y-4">
                 <div className="grid grid-cols-1 gap-3">
                   <div className="rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/50 p-4">
-                    <p className="text-xs font-medium text-sky-700 dark:text-sky-300">Total Daily Water (AI)</p>
+                    <p className="text-xs font-medium text-sky-700 dark:text-sky-300">
+                      Total Daily Water AI — {report.hydration.lifeStageLabel}
+                    </p>
                     <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                      {report.hydration.totalWaterLiters.toFixed(2)} L · {report.hydration.totalWaterMl.toLocaleString()} mL
+                      {report.hydration.totalWaterLiters.toFixed(1)} L · {report.hydration.totalWaterMl.toLocaleString()} mL
                     </p>
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
-                      Beverages + food moisture combined
+                      Official NASEM/IOM (2005) population Adequate Intake (all beverages + food moisture)
                     </p>
                   </div>
                   <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-4">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Drinking Water &amp; Beverages (~80%)</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Total Beverages (Plain Water + Drinks)
+                    </p>
                     <p className="text-xl font-bold text-sky-700 dark:text-sky-400 tabular-nums mt-0.5">
-                      {report.hydration.drinkingWaterLiters.toFixed(2)} L · {report.hydration.drinkingWaterMl.toLocaleString()} mL
+                      {report.hydration.drinkingWaterLiters.toFixed(1)} L · {report.hydration.drinkingWaterMl.toLocaleString()} mL
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      ~{report.hydration.glassesApprox250} glasses (250 mL) · Range {report.hydration.rangeLowLiters.toFixed(2)}–{report.hydration.rangeHighLiters.toFixed(2)} L
+                      ~{report.hydration.glassesApprox250} cups (250 mL) including water, milk, tea, coffee &amp; soup
                     </p>
                   </div>
                   <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-4">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Estimated Water from Food (~20%)</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Observed Survey Average from Food (~{report.hydration.observedFoodPctApprox}%)
+                    </p>
                     <p className="text-xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
-                      {report.hydration.foodWaterLiters.toFixed(2)} L · {report.hydration.foodWaterMl.toLocaleString()} mL
+                      ~{report.hydration.foodWaterLiters.toFixed(1)} L · ~{report.hydration.foodWaterMl.toLocaleString()} mL
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      Fruits, vegetables, sambar, dal, curd &amp; cooked grains
+                      NOT a fixed personal 80/20 rule; varies with fruits, vegetables, sambar, dal &amp; curd
                     </p>
                   </div>
                 </div>
@@ -1032,7 +1104,7 @@ export function AdvancedReportPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <Card className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  Daily Steps (Non-Compulsory)
+                  {report.activity.stepsLabel}
                 </p>
                 <p className="text-base font-bold text-slate-900 dark:text-white">
                   {report.activity.stepsRangeText}
@@ -1043,7 +1115,7 @@ export function AdvancedReportPage() {
               </Card>
               <Card className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                  Walking &amp; Aerobic (WHO)
+                  WHO Official Recommendation
                 </p>
                 <p className="text-sm font-bold text-slate-900 dark:text-white">
                   {report.activity.weeklyAerobicTarget}
