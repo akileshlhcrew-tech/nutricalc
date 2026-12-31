@@ -49,6 +49,7 @@ import { ScientificReferenceDetailPage, ScientificReferencesListPage } from './p
 import { WeightManagementPage } from './pages/WeightManagementPage';
 import { ArticleDetailPage, ArticlesListPage } from './pages/ArticlesPage';
 import { AboutPage, ContactPage, HealthDisclaimerPage } from './pages/LegalAndInfoPages';
+import { AdvancedReportPage } from './pages/AdvancedReportPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -123,6 +124,7 @@ export default function App() {
                 <Route path="/exercise-library" element={<ExerciseLibraryPage />} />
                 <Route path="/exercise-library/:slug" element={<ExerciseDetailPage />} />
                 <Route path="/weight-loss-planner" element={<WeightManagementPage />} />
+                <Route path="/advanced" element={<AdvancedReportPage />} />
 
                 {/* Scientific References Center */}
                 <Route path="/scientific-references" element={<ScientificReferencesListPage />} />
